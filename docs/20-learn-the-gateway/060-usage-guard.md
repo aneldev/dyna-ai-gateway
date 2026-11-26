@@ -42,16 +42,16 @@ The two calls of one model call carry the same `traceId`. An adapter that reserv
 
 Both calls carry the factors of [`IUsageCall`](../30-api/index/interfaces/IUsageCall.md):
 
-| Field       | Content                                                                             |
-|-------------|-------------------------------------------------------------------------------------|
-| `traceId`   | the id of the call's trace entry; pairs a `check` with its `addUsage`               |
-| `tenantId`  | the tenant that pays                                                                |
-| `userId`    | the user; absent for a system job                                                   |
-| `profileId` | the profile the call runs on; absent for a system job                               |
-| `modelId`   | the model that answers: the profile's main or cheap model, or the embedding model   |
-| `kind`      | what the call is for, an [`ETraceKind`](../30-api/index/enumerations/ETraceKind.md) |
-| `threadId`  | the thread; absent outside a thread (an ingestion)                                  |
-| `runId`     | the run the call is a step of; absent outside a run                                 |
+| Field       | Content                                                                                           |
+|-------------|---------------------------------------------------------------------------------------------------|
+| `traceId`   | the id of the call, and of its trace entry when it completes; pairs a `check` with its `addUsage` |
+| `tenantId`  | the tenant that pays                                                                              |
+| `userId`    | the user; absent for a system job                                                                 |
+| `profileId` | the profile the call runs on; absent for a system job                                             |
+| `modelId`   | the model that answers: the profile's main or cheap model, or the embedding model                 |
+| `kind`      | what the call is for, an [`ETraceKind`](../30-api/index/enumerations/ETraceKind.md)               |
+| `threadId`  | the thread; absent outside a thread (an ingestion)                                                |
+| `runId`     | the run the call is a step of; absent outside a run                                               |
 
 `check` adds `neededTokens` ([`IUsageCheckArgs`](../30-api/index/interfaces/IUsageCheckArgs.md)):
 

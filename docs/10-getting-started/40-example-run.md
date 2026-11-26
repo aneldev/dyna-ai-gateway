@@ -35,7 +35,7 @@ if (result.kind === EGatewayResponseKind.ANSWER) {
 1. The model reads the question and the tools the profile allows (`allowedTools: ["get_invoice", ...]`).
 2. It asks for `get_invoice` with `{invoiceNo: "2024-1187"}`. The gateway parses the input against the schema and runs
    `execute` with the caller's `userContext`.
-3. The result goes back to the model, which answers. Each step is a model call: usage-checked, traced, streamed as events
+3. The result goes back to the model, which answers. Each step is a model call: usage-checked, traced when it completes, streamed as events
    (`TOOL_REQUEST`, `TOOL_RESULT`, `TEXT_DELTA`, `STEP_END`).
 
 ## A tool

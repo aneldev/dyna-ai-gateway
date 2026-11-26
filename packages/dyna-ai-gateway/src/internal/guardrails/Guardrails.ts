@@ -87,8 +87,8 @@ type TMakeJudgeHandler<TJudge> = (args: {
  * moderation call is never made for a prompt that is already rejected. The application's rules run in parallel, each
  * under its timeout; a rule that throws or times out is the ERROR issue `rule_error`, so a broken rule never lets
  * anything pass (D47). A rule that classifies asks a model through the `judge` it receives: one completion on the
- * profile's cheap or main model, checked with the usage adapter, reported to it and traced like every other call (D57,
- * D59). The severity of an issue is the only verdict: ERROR fails the call, WARNING flags it (D49).
+ * profile's cheap or main model, checked with the usage adapter, reported to it like every other call and traced when
+ * it completes (D57, D59). The severity of an issue is the only verdict: ERROR fails the call, WARNING flags it (D49).
  *
  * Sits between the orchestration (`prepareCall`, `checkOutput`, `parseEditedAnswer`), which calls it, and the `LLMClient`,
  * which the judge calls go through.

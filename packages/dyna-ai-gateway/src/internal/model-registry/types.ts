@@ -77,7 +77,7 @@ export interface IModelRegistry {
    *
    * # Who needs it
    *
-   * `LLMClient`, after every call, for the UsageGuard and the trace.
+   * `LLMClient`, after every completed call, for the UsageGuard and the trace.
    */
   estimateCostUsd(args: {
     /** Our model id. */

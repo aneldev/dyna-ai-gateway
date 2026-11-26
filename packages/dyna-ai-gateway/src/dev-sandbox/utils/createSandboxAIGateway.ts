@@ -22,7 +22,7 @@ export interface ISandboxAIGateway {
   config: IAIGatewayConfig;
   /** The gateway built from `config`. */
   aiGateway: AIGateway;
-  /** The trace that printed every model call; `traces` has the entries. */
+  /** The trace that printed every completed model call; `traces` has the entries. */
   traceRepository: ConsoleTraceRepository;
   /** The vector index; `chunks` lists what was ingested. */
   vectorIndexAdapter: DebugVectorIndexAdapter;

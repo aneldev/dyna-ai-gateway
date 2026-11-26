@@ -40,7 +40,7 @@ export class InMemoryTraceRepository implements ITraceRepository {
    *
    * # Who needs it
    *
-   * `Trace.record`, for every model call; `Trace.annotate`, to write the entry back.
+   * `Trace.record`, for every completed model call; `Trace.annotate`, to write the entry back.
    */
   public async save(
     {entry}: {entry: ITraceEntry},

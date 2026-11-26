@@ -15,16 +15,16 @@ import {
 } from "./devConsole";
 
 /**
- * ConsoleTraceRepository -- the in-memory trace that prints every model call
+ * ConsoleTraceRepository -- the in-memory trace that prints every completed model call
  *
  * # About
  *
  * > What the gateway built and sent, shown the moment the LLMClient records it.
  *
  * `InMemoryTraceRepository` plus printing on the `TRACE` channel: the system prompt, the messages and the limits of the
- * main call and of the helper calls (memory, query rewrite, embed), as the `ITraceEntry` the trace saved. Shaped for the
- * output mode: CLI prints a label line and the entry as colourised JSON text; DEBUG prints the label and the entry
- * object itself, expandable in the dev-tools console.
+ * main call and of the helper calls (memory, query rewrite, guardrail judge; for an embedding, its usage), as the
+ * `ITraceEntry` the trace saved. Shaped for the output mode: CLI prints a label line and the entry as colourised JSON
+ * text; DEBUG prints the label and the entry object itself, expandable in the dev-tools console.
  *
  * - Printed once per entry, on its first save; the later `annotate` saves of the same entry are silent.
  * - `traces` keeps every entry, latest version, in save order, for `dynaEnv.traces`.

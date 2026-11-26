@@ -2028,7 +2028,7 @@ export class AIGateway {
    *
    * # About
    *
-   * > Every model call of the tenant, for the audit page and for debugging.
+   * > Every completed model call of the tenant, for the audit page and for debugging.
    *
    * Raw ids, no user check: it holds system prompts and tool outputs, so the application checks the owner permission
    * before it calls.

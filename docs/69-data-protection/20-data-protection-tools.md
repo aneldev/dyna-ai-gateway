@@ -6,7 +6,7 @@ keywords: [GDPR tools, right to erasure, data subject access request, anonymizat
 
 # Data Protection Tools of the AI Gateway: Access, Erasure, Anonymization and Memory Controls
 
-The gateway holds conversations, remembered facts, paused runs, files and a trace of every model call, all through the
+The gateway holds conversations, remembered facts, paused runs, files and a trace of every completed model call, all through the
 application's repositories and adapters. This page shows the tools it gives to answer a data subject's request, to keep
 less, and to keep sensitive data from the model, each with a sample. What each law requires is on
 [GDPR, CCPA and HIPAA](10-gdpr-ccpa-hipaa.md); how to combine the tools into a process is on
@@ -193,7 +193,7 @@ Off, the user memory makes no extraction calls; facts already stored are still r
 
 ## Keep content out of the trace
 
-Every model call leaves a trace entry with the request as sent (system prompt and messages, files without their bytes)
+Every completed model call leaves a trace entry with the request as sent (system prompt and messages, files without their bytes)
 and the result. A repository that must not keep them drops them in `save`; the ids, the model, the usage and the cost
 stay for audit and cost reports.
 

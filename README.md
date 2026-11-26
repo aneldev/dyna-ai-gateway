@@ -251,18 +251,18 @@ The guide: [Vercel chat client](https://github.com/aneldev/dyna-ai-gateway/blob/
 
 ## What is inside
 
-|                   |                                                                                                                               |
-|-------------------|-------------------------------------------------------------------------------------------------------------------------------|
-| Calls             | `ask()`, `run()`, `resume()`; text or structured answer; streaming; `abortSignal` and `timeoutMs` on every call               |
-| Knowledge base    | Markdown documents chunked, embedded and searched per tenant, library and book; query rewrite; citations                      |
-| Memory            | The thread's summary and facts, the user's facts across threads; both optional, both editable                                 |
-| Files             | Images and PDFs sent to a model that reads them                                                                               |
-| Skills            | Instructions the model loads only when a task needs them, on the profile or on the call; inlined in an `ask()`                |
-| Human in the loop | Approval of a tool call, the model's questions as a form, review of the answer, expiry of unanswered pauses                   |
-| Guardrails        | Built-in input and output rules, the application's own rules with evidence, a judge on the cheap model or the main one        |
-| Usage and trace   | Your adapter asked before every model call and told what it used after it; one trace entry per model call with usage and cost |
-| Operations        | Graceful shutdown, recovery of the runs a crashed server left behind, deletion or anonymisation of a user's data              |
-| Providers         | OpenAI, Anthropic, Google, Mistral, Amazon Bedrock                                                                            |
+|                   |                                                                                                                                         |
+|-------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| Calls             | `ask()`, `run()`, `resume()`; text or structured answer; streaming; `abortSignal` and `timeoutMs` on every call                         |
+| Knowledge base    | Markdown documents chunked, embedded and searched per tenant, library and book; query rewrite; citations                                |
+| Memory            | The thread's summary and facts, the user's facts across threads; both optional, both editable                                           |
+| Files             | Images and PDFs sent to a model that reads them                                                                                         |
+| Skills            | Instructions the model loads only when a task needs them, on the profile or on the call; inlined in an `ask()`                          |
+| Human in the loop | Approval of a tool call, the model's questions as a form, review of the answer, expiry of unanswered pauses                             |
+| Guardrails        | Built-in input and output rules, the application's own rules with evidence, a judge on the cheap model or the main one                  |
+| Usage and trace   | Your adapter asked before every model call and told what it used after it; one trace entry per completed model call with usage and cost |
+| Operations        | Graceful shutdown, recovery of the runs a crashed server left behind, deletion or anonymisation of a user's data                        |
+| Providers         | OpenAI, Anthropic, Google, Mistral, Amazon Bedrock                                                                                      |
 
 ## Design
 
@@ -271,7 +271,7 @@ The guide: [Vercel chat client](https://github.com/aneldev/dyna-ai-gateway/blob/
 - **Data is passed, services are injected.** A call loads its profile, memory and history once and hands them on as plain
   data; only the stores and the provider client are injected. One class per job.
 - **Nothing is hidden in the model.** Every decision a tool policy, a guardrail or the usage adapter makes is made in code (a
-  guardrail may ask a model through its `judge`, a traced call); every model call is in the trace, with the issues the rules reported on it.
+  guardrail may ask a model through its `judge`, a traced call); every completed model call is in the trace, with the issues the rules reported on it.
 - **Persistence is a contract.** Every store is an interface; in-memory for tests, the sandbox and a first run; MongoDB,
   PostgreSQL and S3 adapters planned as separate packages.
 

@@ -138,7 +138,7 @@ export interface ITraceRepository {
    *
    * # Who needs it
    *
-   * `Trace.record`, for every model call; `Trace.annotate`, to write the entry back.
+   * `Trace.record`, for every completed model call; `Trace.annotate`, to write the entry back.
    */
   save(args: {entry: ITraceEntry}): Promise<void>;
   /**

@@ -51,8 +51,9 @@ const verdictSchema = z.object({
  * (`EJudgeModel`): a fixed system prompt, the rule's instruction, the evidence as message parts (`toEvidenceParts` decides
  * what of it, from the call's own arguments), structured output in the issue shape, temperature 0 when the model takes one
  * (`caps.temperature`, D82). It goes through the `LLMClient` under the check's meta (kind GUARDRAIL_JUDGE), so it is checked
- * with the usage adapter, reported and traced like every other call, and it is aborted with the rule's signal. The trace id
- * is handed to `onTraceId` before the verdict is parsed, so an answer out of shape still has its entry.
+ * with the usage adapter, reported like every other call, traced when it completes, and it is aborted with the rule's
+ * signal. The trace id is handed to `onTraceId` before the verdict is parsed, so an answer out of shape still has its
+ * entry.
  *
  * # Who needs it
  *

@@ -47,7 +47,10 @@ export interface ILLMClientDeps {
   modelRegistry: IModelRegistry;
   /** Asked before every call and told after it, including helper calls; the application's adapter sits behind it. */
   usageGuard: IUsageGuard;
-  /** Every call is recorded here; the gateway annotates the entries afterwards (the main one and the judges'). */
+  /**
+   * Every completed call is recorded here.
+   * The gateway annotates the entries afterwards (the main one and the judges').
+   */
   trace: ITrace;
 }
 

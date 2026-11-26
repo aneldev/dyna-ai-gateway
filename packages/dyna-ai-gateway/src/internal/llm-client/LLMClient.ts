@@ -126,9 +126,9 @@ interface ISdkOutcome {
  * `ILLMClientHooks`, `embed` turns texts into vectors. The `modelId` is resolved through the `ModelRegistry`, the credentials
  * come from the config, the provider adapters (`createLanguageModel`, `createEmbeddingModel`, one per `EModelProvider`, D84)
  * and the mappers to the SDK's shapes live in `utils/`. Because every model call passes here, the client also asks the
- * `UsageGuard` before and reports to it after every call (D121), and records every call in the `Trace` under the call's
- * `ILLMClientCallMeta`; the gateway only annotates the entry afterwards. The system prompt arrives as blocks (D123): a
- * provider with a cache marker gets one message per block, the others the texts joined.
+ * `UsageGuard` before and reports to it after every call (D121), and records every call that completes in the `Trace`
+ * under the call's `ILLMClientCallMeta`; the gateway only annotates the entry afterwards. The system prompt arrives as
+ * blocks (D123): a provider with a cache marker gets one message per block, the others the texts joined.
  *
  * Sits between the orchestration and the helpers that call a model (`Guardrails`' judge, `QueryRewriter`, the memories,
  * `Embedder`) and the providers behind the SDK.
@@ -168,10 +168,10 @@ export class LLMClient implements ILLMClient {
    * (a no rejects with the usage-denied error, 429, and the provider is not called), then makes the SDK call: streamed
    * through `hooks.onEvent` (TEXT_DELTA, then DONE) when hooks are given, generated otherwise. Returns the text, the
    * parsed structured output when the request had a schema, the tool requests as the model made them, the finish
-   * reason, the usage and the trace id. After the call the application is told what it used and the entry is recorded,
-   * also for a failed or aborted call (then with zero usage and no entry). A provider failure is a 502; an aborted
-   * signal rejects with its reason, the partial stream is neither returned nor traced (D90). An answer that does not
-   * parse against the schema is returned as text, for the `Guardrails` to report.
+   * reason, the usage and the trace id. After the call the application is told what it used, also for a failed or
+   * aborted call (zero usage); the entry is recorded only for a call that completed. A provider failure is a 502; an
+   * aborted signal rejects with its reason, the partial stream is neither returned nor traced (D90). An answer that
+   * does not parse against the schema is returned as text, for the `Guardrails` to report.
    *
    * # Who needs it
    *

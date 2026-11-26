@@ -87,8 +87,9 @@ export class KbRetriever implements IKbRetriever {
    *
    * # Pitfalls
    *
-   * Two model calls per search (rewrite, embed), each one usage-guard check and one trace. The search takes no abort
-   * signal: `prepareCall` checks the signal before it, not during.
+   * Up to two model calls per search (the rewrite when it is on and has history, the embedding), each checked by the
+   * usage guard and traced when it completes. The search takes no abort signal: `prepareCall` checks the signal before
+   * it, not during.
    */
   public async retrieve(
     {

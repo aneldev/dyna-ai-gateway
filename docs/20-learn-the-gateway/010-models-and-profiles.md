@@ -80,7 +80,7 @@ the list-price cost of one call in USD:
   0.025× on Fable and Mythos 5.1 and later), the write rate on GPT-5.6 and later (1.25×).
 - A disabled model is still priced, so a call in flight when it was switched off is reported.
 
-The `LLMClient` prices every model call this way. The result is `costUsd` on the trace entry
+The `LLMClient` prices every completed model call this way. The result is `costUsd` on the trace entry
 ([`ITraceEntry`](../30-api/index/interfaces/ITraceEntry.md)) and on the report to your usage adapter
 ([`IUsageAddArgs`](../30-api/index/interfaces/IUsageAddArgs.md)). It is informative: no exchange rate, no discount.
 An application that bills in its own currency computes from `usage`.

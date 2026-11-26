@@ -127,7 +127,7 @@ returns them as they are or maps them.
 - `EJudgeModel.CHEAP` is the profile's `cheapModelId`. A profile without one uses its `modelId`.
 - The temperature is 0 where the model takes one
   ([D82](../60-architecture/90-decisions.md#d82-a-model-says-whether-it-takes-a-temperature)).
-- The call goes through the usage adapter and the trace like every model call. Its trace entry has the kind
+- The call goes through the usage adapter like every model call, and into the trace when it completes. Its trace entry has the kind
   `ETraceKind.GUARDRAIL_JUDGE`, and the gateway adds the check's issues to it, so a rejected prompt is readable in the
   trace ([D73](../60-architecture/90-decisions.md#d73-a-checks-issues-are-on-the-trace-entries-of-its-judge-calls)).
 - The judge touches no thread, no memory, no template and no tool, and no guardrail runs on it.

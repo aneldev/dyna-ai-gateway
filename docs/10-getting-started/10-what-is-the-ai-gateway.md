@@ -27,7 +27,7 @@ interfaces you implement or take in-memory.
 | Human in the loop | approval of a tool call, the model's questions as a form, review of the answer before the user sees it        |
 | Memory            | the thread's history as a sliding window or a summary, the user's facts across threads                        |
 | Knowledge base    | Markdown documents chunked, embedded and searched per tenant, library and book; citations                     |
-| Usage and trace   | your adapter asked before every model call and told what it used; one trace entry per model call              |
+| Usage and trace   | your adapter asked before every model call and told what it used; one trace entry per completed model call    |
 | Guardrails        | built-in input and output rules, your own rules, a judge on the cheap model or the main one                   |
 
 ## What stays in your application

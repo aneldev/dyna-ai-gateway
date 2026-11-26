@@ -53,7 +53,7 @@ sequenceDiagram
   Job->>GW: 2. run() without a threadId, the job awaits response
   loop every step
     GW->>GW: 3. requires decides what is offered
-    GW->>T: 6. one entry per step
+    GW->>T: 6. one entry per completed step
   end
   GW-->>Job: 4. a NEEDS_APPROVAL tool pauses the job
   Ap->>GW: 4. resume() later
@@ -68,7 +68,7 @@ sequenceDiagram
 4. A tool with a `policy` of `NEEDS_APPROVAL` pauses the job; the approver resumes it later
    ([Human in the loop](../20-learn-the-gateway/040-human-in-the-loop.md), example 8.4).
 5. A terminal tool with `endsRun` closes the job; `maxStepsPerRun`, `timeoutMs` and your usage adapter bound it.
-6. The trace keeps one entry per step ([Every model call leaves an entry](../60-architecture/90-decisions.md#every-model-call-leaves-an-entry)).
+6. The trace keeps one entry per completed step ([Every completed model call leaves an entry](../60-architecture/90-decisions.md#every-completed-model-call-leaves-an-entry)).
 
 ## 6. API you should know
 

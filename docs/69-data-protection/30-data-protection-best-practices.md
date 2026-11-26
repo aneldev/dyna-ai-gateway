@@ -7,7 +7,7 @@ keywords: [LLM data protection, AI privacy best practices, GDPR LLM, HIPAA AI, d
 # Data Protection Best Practices for LLM Applications: Minimise, Contract, Retain, Erase
 
 An LLM application copies personal data into places a classic application does not have: the provider's systems, the
-system prompt, a memory of the user, a trace of every model call. Each copy is one more place to secure, to answer an
+system prompt, a memory of the user, a trace of every completed model call. Each copy is one more place to secure, to answer an
 access request from and to erase. The practices below keep those copies few and make every request a routine. They
 build on the [tools of the gateway](20-data-protection-tools.md); the duties behind them are on
 [GDPR, CCPA and HIPAA](10-gdpr-ccpa-hipaa.md).
@@ -17,7 +17,7 @@ build on the [tools of the gateway](20-data-protection-tools.md); the duties beh
 - Users paste whatever they have into a chat: names, health details, account numbers. The application did not ask for
   them and still holds them.
 - One question can reach several models: the answer, a guardrail judge, the memory extraction, a summary, an embedding.
-  Each call is a disclosure to the provider and an entry in the trace.
+  Each call is a disclosure to the provider; each that completes is an entry in the trace.
 - Data that is kept "for debugging" without a period stays until someone deletes it, and every request to access or erase it grows with it.
 - An erasure that runs on one instance while another still serves the user leaves data behind.
 

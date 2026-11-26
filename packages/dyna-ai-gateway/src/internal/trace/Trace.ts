@@ -15,25 +15,26 @@ import {
 } from "./types";
 
 /**
- * Trace -- the audit log of every model call
+ * Trace -- the audit log of every completed model call
  *
  * # About
  *
  * > The black-box recorder: what was sent, what came back, what it cost, what the checks said.
  *
- * One entry per model call, written by the `LLMClient` through `record` with the request, the result, the usage and the
- * list-price cost; the gateway adds through `annotate` what it knows after its checks: the KB chunk ids, the issues, the
- * prompt template and its version. Helper calls (memory, query rewrite, guardrail judge, embedding) are entries of their own
- * `ETraceKind`. `query` serves an audit or debugging page; `delete` and `anonymizeByUser` are the forgetting side (D54, D119).
- * Tenant-scoped: every method takes the tenant, nothing crosses it.
+ * One entry per completed model call (a provider error, a timeout or an abort leaves none), written by the `LLMClient`
+ * through `record` with the request, the result, the usage and the list-price cost; the gateway adds through `annotate`
+ * what it knows after its checks: the KB chunk ids, the issues, the prompt template and its version. Helper calls
+ * (memory, query rewrite, guardrail judge, embedding) are entries of their own `ETraceKind`. `query` serves an audit or
+ * debugging page; `delete` and `anonymizeByUser` are the forgetting side (D54, D119). Tenant-scoped: every method takes
+ * the tenant, nothing crosses it.
  *
  * Sits between the `LLMClient` and the orchestration, which write, and the application's `ITraceRepository`, which stores.
  *
  * # Who needs it
  *
- * The `LLMClient` after every call; the orchestration (`annotateTraces`, `deleteThreads`, `forgetUser`); the application, as
- * `gateway.trace`, for its audit pages. Constructed once from `IAIGatewayConfig.trace`; an application replaces it through
- * `IAIGatewayDeps.trace`.
+ * The `LLMClient` after every completed call; the orchestration (`annotateTraces`, `deleteThreads`, `forgetUser`); the
+ * application, as `gateway.trace`, for its audit pages. Constructed once from `IAIGatewayConfig.trace`; an application
+ * replaces it through `IAIGatewayDeps.trace`.
  *
  * # What needs
  *
