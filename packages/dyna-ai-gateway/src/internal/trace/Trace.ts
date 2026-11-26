@@ -60,7 +60,7 @@ export class Trace implements ITrace {
    *
    * # Who needs it
    *
-   * `LLMClient.account`, after every `complete` and `embed`, also for a failed or aborted call.
+   * `LLMClient.account`, after every `complete` and `embed` that completed; a failed or aborted call has no entry.
    */
   public async record(
     {entry}: {entry: ITraceEntry},

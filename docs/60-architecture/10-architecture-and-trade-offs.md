@@ -17,7 +17,8 @@ Two rules shape every class:
 ## 3. For whom is this chapter
 
 A developer who wants the whole picture before relying on the library, who reads a stack trace or a trace entry and wants
-to place the class it names, or who weighs the gateway's design against another.
+to place the class it names, or who weighs the gateway's design against another
+([How it compares](15-how-it-compares.md)).
 
 ## 4. How it works
 
@@ -343,7 +344,8 @@ These come from the application's code; the application must not take them from 
 
 ## 8. Known limits
 
-- Real adapters (Mongo, PostgreSQL, S3, vector search) are not implemented; everything runs on the in-memory adapters.
+- Real adapters (Mongo, PostgreSQL, S3, vector search) are not implemented; the package ships the in-memory adapters
+  only, and an application implements the interfaces on its own database ([Storage adapters](20-adapters.md)).
 
 ## 9. Summary
 

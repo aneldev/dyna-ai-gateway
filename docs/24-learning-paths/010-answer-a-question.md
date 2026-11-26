@@ -118,9 +118,9 @@ Grouped by the part of the gateway you replace.
 
 ### 7.1 The model call
 
-| Symbol                                                   | Replace it when                        |
-|----------------------------------------------------------|----------------------------------------|
-| [`ILLMClient`](../30-api/index/interfaces/ILLMClient.md) | another SDK, a proxy, a fake for tests |
+| Symbol                                                   | Replace it when                                                         |
+|----------------------------------------------------------|-------------------------------------------------------------------------|
+| [`ILLMClient`](../30-api/index/interfaces/ILLMClient.md) | another SDK, a proxy that needs more than a `baseUrl`, a fake for tests |
 
 ### 7.2 The system prompt
 

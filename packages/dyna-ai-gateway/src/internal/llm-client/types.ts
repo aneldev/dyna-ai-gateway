@@ -94,8 +94,8 @@ export interface IModelRequest {
   /**
    * System prompt as blocks, in order (rendered CHAT_MAIN: the stable block, then the per-call block).
    *
-   * > Anthropic gets one system block per entry, marked where `cache` is set; the others get the texts joined
-   * > (`joinSystem`), OpenAI with a cache key derived from the `cache` block.
+   * > With a `cache` block, Anthropic and Amazon Bedrock get one system block per entry, the `cache` one marked; otherwise,
+   * > and for the other providers, the texts are joined (`joinSystem`), OpenAI with a cache key derived from the `cache` block.
    *
    * @example [{text: "You are the assistant…", cache: true}, {text: "Today is Thursday, 2026-10-29…"}]
    */

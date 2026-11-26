@@ -118,7 +118,7 @@
     /30-Advanced-replace-classes              # every class of the gateway can be replaced: IAIGatewayOverrides, one factory per class, same I<Class> contract
       # Not hand-written: covered by the generated TypeDoc page of each interface; the pattern and the table of the 24 factories are in /60-architecture/30-class-replacement.md
       README.md                               # the pattern: (config, deps) => new MyClass(config, deps); grouped below by concern, most replaced first
-      01-llm-client.md                        # ILLMClient: the provider call itself (another SDK, a proxy, a fake for tests)
+      01-llm-client.md                        # ILLMClient: the provider call itself (another SDK, a proxy that needs more than a baseUrl, a fake for tests)
       02-context-assembler.md                 # IContextAssembler: how the system prompt and the history are assembled
       03-turn-builder.md                      # ITurnBuilder: how a turn is built from the call's input
       04-model-registry.md                    # IModelRegistry: models, caps and cost (on top of its repository)
@@ -267,6 +267,7 @@
     _category_.json                           # the sidebar label of the folder: "Architecture"
     README.md
     10-architecture-and-trade-offs.md
+    15-how-it-compares.md                     # next to the Vercel AI SDK, LangChain/LangGraph, Mastra, LiteLLM, Portkey: pros, cons, a way around most gaps
     20-adapters.md
     30-class-replacement.md
     40-system-prompt-production-layers.md

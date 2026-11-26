@@ -52,4 +52,7 @@ const gateway = new AIGateway(config, {kbRetriever: (kbConfig, deps) => new MyKb
 Not needed to start. The details: [Class replacement](../60-architecture/30-class-replacement.md),
 the reasons behind each behaviour: [Decisions](../60-architecture/90-decisions.md).
 
+How it sits next to the Vercel AI SDK, LangChain, Mastra, LiteLLM and Portkey:
+[How it compares](../60-architecture/15-how-it-compares.md).
+
 Next: [Installation](20-installation.md).

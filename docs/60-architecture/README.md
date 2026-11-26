@@ -9,9 +9,9 @@ pages and the [Learning paths](../24-learning-paths/README.md) cover the use of 
 
 ## Description
 
-The section describes the design as it is in the code. It has one page for the composition and its trade-offs, two
-for the places where an application extends the gateway (storage and classes), two for single
-mechanisms (the system prompt, changes at runtime), and the list of the design decisions.
+The section describes the design as it is in the code. It has one page for the composition and its trade-offs, one for
+how it compares with other tools, two for the places where an application extends the gateway (storage and classes), two
+for single mechanisms (the system prompt, changes at runtime), and the list of the design decisions.
 
 ## For whom is this chapter
 
@@ -21,14 +21,15 @@ mechanisms (the system prompt, changes at runtime), and the list of the design d
 
 ## The pages
 
-| Page                                                                                       | The question it answers                                                                                           |
-|--------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
-| [Architecture and trade-offs](10-architecture-and-trade-offs.md)                           | Which classes is the gateway made of, how does a call travel through them, and what does each design choice cost? |
-| [Storage adapters](20-adapters.md)                                                         | How do I keep the gateway's data in my own database?                                                              |
-| [Class replacement](30-class-replacement.md)                                               | How do I replace a part of the gateway with my own class?                                                         |
-| [System prompt layers](40-system-prompt-production-layers.md)                              | Where does a sentence of the system prompt come from, and where do I put mine?                                    |
-| [Live adjustment and dependency injection](50-live-adjustment-and-dependency-injection.md) | What can I change while the service runs, and what is fixed at construction?                                      |
-| [Decisions](90-decisions.md)                                                               | Why does the gateway behave this way, and what do I do instead of what it refuses?                                |
+| Page                                                                                       | The question it answers                                                                                                                 |
+|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| [Architecture and trade-offs](10-architecture-and-trade-offs.md)                           | Which classes is the gateway made of, how does a call travel through them, and what does each design choice cost?                       |
+| [How it compares](15-how-it-compares.md)                                                   | How does the gateway compare with the Vercel AI SDK, LangChain, Mastra, LiteLLM and Portkey, and what do I use for what it does not do? |
+| [Storage adapters](20-adapters.md)                                                         | How do I keep the gateway's data in my own database?                                                                                    |
+| [Class replacement](30-class-replacement.md)                                               | How do I replace a part of the gateway with my own class?                                                                               |
+| [System prompt layers](40-system-prompt-production-layers.md)                              | Where does a sentence of the system prompt come from, and where do I put mine?                                                          |
+| [Live adjustment and dependency injection](50-live-adjustment-and-dependency-injection.md) | What can I change while the service runs, and what is fixed at construction?                                                            |
+| [Decisions](90-decisions.md)                                                               | Why does the gateway behave this way, and what do I do instead of what it refuses?                                                      |
 
 ## Summary
 

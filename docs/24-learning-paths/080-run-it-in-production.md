@@ -135,9 +135,9 @@ Grouped by the part of the gateway you replace.
 
 ### 7.3 The model call
 
-| Symbol                                                   | Replace it when                          |
-|----------------------------------------------------------|------------------------------------------|
-| [`ILLMClient`](../30-api/index/interfaces/ILLMClient.md) | the provider calls go through your proxy |
+| Symbol                                                   | Replace it when                                                                                        |
+|----------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| [`ILLMClient`](../30-api/index/interfaces/ILLMClient.md) | the provider calls go through a proxy that needs more than a `baseUrl` (its own auth or request shape) |
 
 ### 7.4 Plugging your class in
 

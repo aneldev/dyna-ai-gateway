@@ -53,15 +53,15 @@ and `events` throws it. Wrap the call in `try`/`catch`.
 
 ## The parts of the call
 
-| Field          | Why                                                                                         |
-|----------------|---------------------------------------------------------------------------------------------|
-| `userContext`  | who calls, as your application authenticated them; every store is keyed by its `tenantId`   |
-| `profileId`    | the model, the addendum and the limits of the use case                                      |
-| `prompt`       | what the user asked                                                                         |
-| `context`      | what the screen knows; the model reads it, the thread does not keep it                      |
-| `outputSchema` | optional: a zod schema; the answer is then `structured`, typed and validated                |
-| `kbFilters`    | where the knowledge base may search; empty lists when the call needs none                   |
-| `threadId`     | optional: continue a conversation; the gateway adds the history the profile's memory allows |
+| Field          | Why                                                                                             |
+|----------------|-------------------------------------------------------------------------------------------------|
+| `userContext`  | who calls, as your application authenticated them; the tenant's data is keyed by its `tenantId` |
+| `profileId`    | the model, the addendum and the limits of the use case                                          |
+| `prompt`       | what the user asked                                                                             |
+| `context`      | what the screen knows; the model reads it, the thread does not keep it                          |
+| `outputSchema` | optional: a zod schema; the answer is then `structured`, typed and validated                    |
+| `kbFilters`    | where the knowledge base may search; empty lists when the call needs none                       |
+| `threadId`     | optional: continue a conversation; the gateway adds the history the profile's memory allows     |
 
 Streaming is optional: a call that does not read `events` awaits `response` alone.
 

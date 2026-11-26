@@ -33,7 +33,7 @@ export interface IContextAssemblerConfig {
   /**
    * Marks the stable part of the system prompt (template text, output format, addendum) for the provider's prompt cache.
    *
-   * > Calls of one profile then pay the cached rate for that part (Anthropic: a cache marker; OpenAI: a cache key; from GPT-5.6 on it caches up to a message end, never the system prompt's, a known gap).
+   * > Calls of one profile then pay the cached rate for that part (Anthropic: a cache marker; Amazon Bedrock: a cache point; OpenAI: a cache key; from GPT-5.6 on it caches up to a message end, never the system prompt's, a known gap).
    * > Pays off when the stable part is longer than the model's minimum (512–4096 tokens): a long addendum, many tools.
    *
    * Required: whoever configures the gateway decides it. `false` sends the system prompt as one block with no marker.

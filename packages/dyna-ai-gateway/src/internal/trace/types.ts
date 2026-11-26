@@ -34,7 +34,7 @@ export interface ITrace {
    *
    * # Who needs it
    *
-   * `LLMClient.account`, after every `complete` and `embed`, also for a failed or aborted call.
+   * `LLMClient.account`, after every `complete` and `embed` that completed; a failed or aborted call has no entry.
    */
   record(args: {entry: ITraceEntry}): Promise<void>;
 
@@ -245,7 +245,7 @@ export interface ITraceEntry {
   request?: Omit<IModelRequest, "outputSchema">;
   /** Absent for EMBED. */
   result?: IModelResult;
-  /** What the provider reported; all zero for a failed or aborted call. */
+  /** What the provider reported: `inputTokens` and `outputTokens` zero where it reported none, the cache fields absent. */
   usage: IUsage;
   /** Filled by Trace.annotate for CHAT / RUN_STEP. */
   chunkIds: string[];
