@@ -80,9 +80,12 @@ export interface IProviderCredentials {
   /**
    * AWS region of the Bedrock endpoint; `EModelProvider.BEDROCK` only, ignored by the other providers.
    *
-   * @example "eu-central-1" - the models must be enabled for the account in that region
+   * > Names the endpoint the Bedrock calls go to.
    *
-   * @default the `AWS_REGION` environment variable, else "us-east-1"
+   * Left out, the `AWS_REGION` environment variable is read; with neither set, a Bedrock call fails, unless `apiKey` is a
+   * bearer token and `baseUrl`, `AWS_ENDPOINT_URL_BEDROCK_RUNTIME` or `AWS_ENDPOINT_URL` gives the endpoint.
+   *
+   * @example "eu-central-1" - the models must be enabled for the account in that region
    */
   region?: string;
 }

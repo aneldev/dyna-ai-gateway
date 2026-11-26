@@ -17,7 +17,7 @@ export const PROVIDER_API_KEY_ENV_VARS: Record<EModelProvider, string> = {
   [EModelProvider.BEDROCK]: "AIGATEWAY_TEST_BEDROCK_API_KEY",
 };
 
-/** The variable that holds the AWS region of the Bedrock tests; empty = the SDK default (`AWS_REGION`, else us-east-1). */
+/** The variable that holds the AWS region of the Bedrock tests; empty = `AWS_REGION`. */
 export const BEDROCK_REGION_ENV_VAR = "AIGATEWAY_TEST_BEDROCK_REGION";
 
 /**
