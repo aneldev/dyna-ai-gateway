@@ -35,6 +35,9 @@ user-memory extraction, an embedding of the knowledge-base search or of an inges
 4. After the call, the gateway calls `addUsage` with the factors, the tokens and the estimated cost. It does so also when
    the provider failed or the call was aborted, then with zero tokens and a cost of 0.
 
+A call the gateway refuses on its own (a provider without credentials, a temperature the model does not take) is refused
+before `check`: the adapter is asked nothing, so an approved `check` is always followed by its `addUsage`.
+
 The two calls of one model call carry the same `traceId`. An adapter that reserves in `check` settles the reservation in
 `addUsage` by that id.
 
