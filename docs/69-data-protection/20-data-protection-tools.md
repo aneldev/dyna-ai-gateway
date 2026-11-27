@@ -194,7 +194,7 @@ Off, the user memory makes no extraction calls; facts already stored are still r
 ## Keep content out of the trace
 
 Every completed model call leaves a trace entry with the request as sent (system prompt and messages, files without their bytes)
-and the result. A repository that must not keep them drops them in `save`; the ids, the model, the usage and the cost
+and the result, unless the repository fails to save it ([Every completed model call leaves an entry](../60-architecture/90-decisions.md#every-completed-model-call-leaves-an-entry)). A repository that must not keep them drops them in `save`; the ids, the model, the usage and the cost
 stay for audit and cost reports.
 
 ```ts

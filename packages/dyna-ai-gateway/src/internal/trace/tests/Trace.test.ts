@@ -57,11 +57,12 @@ describe("Trace", () => {
       expect(await loadAll(trace)).toEqual([makeEntry("trace-1")]);
     });
 
-    test("does not throw when the repository fails, and reports it", async () => {
+    test("does not throw when the repository fails, and reports it with its code", async () => {
       const report = jest.spyOn(console, "error").mockImplementation(() => undefined);
+      const databaseDown = new Error("database is down");
       const failing: ITraceRepository = {
         save: async (): Promise<void> => {
-          throw new Error("database is down");
+          throw databaseDown;
         },
         load: async (): Promise<null> => null,
         query: async (): Promise<ITraceEntry[]> => [],
@@ -69,7 +70,9 @@ describe("Trace", () => {
         anonymizeByUser: async (): Promise<number> => 0,
       };
       await expect(new Trace({repository: failing}).record({entry: makeEntry("trace-1")})).resolves.toBeUndefined();
-      expect(report).toHaveBeenCalledTimes(1);
+      expect(report.mock.calls).toEqual([
+        ["Internal error 5387360651979: Trace: the entry [trace-1] could not be recorded", databaseDown],
+      ]);
       report.mockRestore();
     });
   });

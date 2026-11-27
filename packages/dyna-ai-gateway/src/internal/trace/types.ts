@@ -29,8 +29,9 @@ export interface ITrace {
    *
    * > The call already happened; a lost entry is logged, never thrown.
    *
-   * Saves the entry the `LLMClient` built (`save` inserts or replaces by id). When the repository throws, the error is
-   * logged and the call goes on: the answer belongs to the user, the audit gap to the server log.
+   * Saves the entry the `LLMClient` built (`save` inserts or replaces by id). When the repository throws, the entry is
+   * lost. The error is logged (`Internal error 5387360651979`) and the call goes on: the answer belongs to the user, the
+   * audit gap to the server log.
    *
    * # Who needs it
    *
@@ -139,6 +140,12 @@ export interface ITraceRepository {
    * # Who needs it
    *
    * `Trace.record`, for every completed model call; `Trace.annotate`, to write the entry back.
+   *
+   * # Pitfalls
+   *
+   * A throw here during `Trace.record` loses the entry: it is logged (`Internal error 5387360651979`) and the call goes on.
+   * During `Trace.annotate` it reaches `annotateTraces`, which logs it (`AIGateway error 53736440364301`); after a lost
+   * entry the annotation fails with 404 `5372588039586`, logged the same way.
    */
   save(args: {entry: ITraceEntry}): Promise<void>;
   /**

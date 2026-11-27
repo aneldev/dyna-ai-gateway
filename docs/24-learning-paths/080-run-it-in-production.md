@@ -517,7 +517,8 @@ if (result.kind === EGatewayResponseKind.ANSWER) console.log(result.debug); // t
 - Your usage adapter decides every model call and receives its tokens and cost.
 - `abortSignal` and `timeoutMs` stop a call; `shutdown` drains the server.
 - `expirePausedRuns` and `recoverStuckRuns` run on a schedule.
-- The trace holds one entry per completed model call.
+- The trace holds one entry per completed model call, unless the repository fails to save it
+  ([Every completed model call leaves an entry](../60-architecture/90-decisions.md#every-completed-model-call-leaves-an-entry)).
 
 ## 11. FAQ
 

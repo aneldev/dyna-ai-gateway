@@ -743,7 +743,7 @@ Every failed call — the tool threw, timed out, returned too much, got an input
 
 ### Every completed model call leaves an entry
 
-**Decision.** Each completed call writes an `ITraceEntry` (a provider error, a timeout or an abort leaves none) with its kind (`ETraceKind`: chat, run step, memory, query rewrite, judge, embed), tenant, user, profile, thread and run, model, template version, usage, cost, the chunk ids it was given and the issues of its check, plus the full request and result. What of that is persisted is the repository's decision: it drops what it must not keep in `save`.
+**Decision.** Each completed call writes an `ITraceEntry` (a provider error, a timeout or an abort leaves none) with its kind (`ETraceKind`: chat, run step, memory, query rewrite, judge, embed), tenant, user, profile, thread and run, model, template version, usage, cost, the chunk ids it was given and the issues of its check, plus the full request and result. What of that is persisted is the repository's decision: it drops what it must not keep in `save`. An entry the repository fails to save is lost: `save` throwing is logged (`Internal error 5387360651979`) and the call goes on, since the model already answered and the usage was already passed to the usage adapter (`addUsage` runs first). An annotation the repository fails to load or save leaves the entry without its chunk ids, issues and template version; it is logged (`AIGateway error 53736440364301`) and the call goes on.
 
 **Consequence.** The trace is the place to answer "what did the model see and what did it cost"; `debug: true` on a call gives the same transcript on the response for development.
 

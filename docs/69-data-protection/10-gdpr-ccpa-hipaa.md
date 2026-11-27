@@ -301,7 +301,8 @@ model is the place to apply it.
 
 The technical safeguards of §164.312 are access control, audit controls, integrity, person or entity authentication and
 transmission security. The gateway's part: every store of user or tenant data is scoped by tenant, the user's own data also by user, and the
-trace keeps one entry per completed model call with the model, the usage and the cost, which serves audit. Authentication,
+trace keeps one entry per completed model call with the model, the usage and the cost, which serves audit (an entry
+the repository fails to save is lost: [Every completed model call leaves an entry](../60-architecture/90-decisions.md#every-completed-model-call-leaves-an-entry)). Authentication,
 encryption at rest and in transit, and the audit of who read the stores are the application's and its databases'.
 
 A proposed update of the Security Rule was published on 6 January 2025 (90 FR 898) and is not final; the regulatory agenda

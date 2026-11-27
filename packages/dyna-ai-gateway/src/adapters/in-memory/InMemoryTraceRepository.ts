@@ -41,6 +41,12 @@ export class InMemoryTraceRepository implements ITraceRepository {
    * # Who needs it
    *
    * `Trace.record`, for every completed model call; `Trace.annotate`, to write the entry back.
+   *
+   * # Pitfalls
+   *
+   * A throw here during `Trace.record` loses the entry: it is logged (`Internal error 5387360651979`) and the call goes on.
+   * During `Trace.annotate` it reaches `annotateTraces`, which logs it (`AIGateway error 53736440364301`); after a lost
+   * entry the annotation fails with 404 `5372588039586`, logged the same way.
    */
   public async save(
     {entry}: {entry: ITraceEntry},

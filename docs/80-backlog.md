@@ -301,3 +301,42 @@ depends on a dev-only folder.
 #### Found in
 
 DDE-20324 Security checkup.
+
+### [ ] (Medium) #INT1217 impr One error channel for the failures the gateway swallows
+
+#### Short
+
+About 20 internal failures are only written to `console.error`; the application has no handler to count or alert on them.
+
+#### Description
+
+The gateway catches these failures and logs each with an error code, with no handler of the application; among them:
+
+- the trace entry not saved (`internal/trace/Trace.ts`), the trace not annotated (`orchestration/annotateTraces.ts`, which
+  logs `AIGateway error <code>` instead of `Internal error <code>`: a log filter keyed on one prefix misses it);
+- the usage adapter's `check` throwing (the call is refused with `USAGE_CHECK_FAILED_DENY_CODE`, the error itself only
+  logged) or `addUsage` throwing (`internal/usage-guard/UsageGuard.ts`); the cost not estimated (`LLMClient`);
+- the thread memory or the user memory not updated (`WorkingMemory`, `UserMemoryStore`), the query not rewritten
+  (`QueryRewriter`), a KB document not ingested (`KbIngestor`);
+- a tool's `endsRun` that threw (`runAgentLoop`); a second error after an abort (`AIGateway`, `settleRun`,
+  `runAgentLoop`, `Guardrails`);
+- a run that could not be marked FAILED and stays RUNNING, a failed, expired or stuck run whose thread could not be
+  closed (`AIGateway`); a background task (`orchestration/createBackgroundTasks.ts`); a thread lease not released
+  (`orchestration/withThreadLease.ts`).
+
+Only a tool's own failure and a rule's own failure have a handler (`IToolRegistryConfig.onToolError`,
+`IGuardrailsConfig.onRuleError`). An application that ships the logs nowhere loses these failures, and with a database
+adapter a lost trace entry or an unreported usage is a real audit and billing gap. One optional `IAIGatewayConfig`
+handler, fire-and-forget like the two that exist (never awaited, a throwing handler logged and ignored), with the code,
+the class and the ids, would cover every site in one place.
+
+#### Repro
+
+`grep -rn -A1 "console.error(" packages/dyna-ai-gateway/src | grep -v -e tests -e dev-sandbox -e consoleController`
+lists the sites (`-A1` shows the code of a call written over two lines). Only a tool's failure and a rule's failure reach a
+handler (`onToolError`, `onRuleError`); every other site, the abort and handler-failure logs of those two files included,
+calls none.
+
+#### Found in
+
+DAIG-40114, the `Trace.record` review.

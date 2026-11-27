@@ -271,7 +271,8 @@ The guide: [Vercel chat client](https://github.com/aneldev/dyna-ai-gateway/blob/
 - **Data is passed, services are injected.** A call loads its profile, memory and history once and hands them on as plain
   data; only the stores and the provider client are injected. One class per job.
 - **Nothing is hidden in the model.** Every decision a tool policy, a guardrail or the usage adapter makes is made in code (a
-  guardrail may ask a model through its `judge`, a traced call); every completed model call is in the trace, with the issues the rules reported on it.
+  guardrail may ask a model through its `judge`, a traced call); every completed model call is in the trace, with the issues the rules reported on it, unless the trace repository fails to save it or its annotation
+  ([Every completed model call leaves an entry](https://aneldev.github.io/dyna-ai-gateway/docs/architecture/decisions#every-completed-model-call-leaves-an-entry)).
 - **Persistence is a contract.** Every store is an interface; in-memory for tests, the sandbox and a first run; MongoDB,
   PostgreSQL and S3 adapters planned as separate packages.
 
