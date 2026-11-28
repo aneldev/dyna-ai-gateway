@@ -184,7 +184,8 @@ export interface IFileRef {
 /**
  * Token accounting of one model call.
  *
- * Reported by the `LLMClient` to the usage adapter (`addUsage`) after every call, to the trace after a completed one,
+ * Reported by the `LLMClient` to the usage adapter (`addUsage`) after every approved call (zero for a failed or aborted one), to the trace
+ * after a completed one,
  * on the assistant `ITurn`, and summed over the steps of a run into `IAnswerResponse.usage`.
  */
 export interface IUsage {

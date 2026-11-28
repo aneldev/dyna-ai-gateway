@@ -74,7 +74,7 @@ export class FakeLLMClient implements ILLMClient {
   constructor(private readonly configuredProviders: EModelProvider[] = []) {
   }
 
-  /** From now on every call is checked with and reported to this UsageGuard and recorded in this Trace, as the LLMClient does. */
+  /** From now on every call is checked with this UsageGuard, reported to it when approved and recorded in this Trace when completed, as the LLMClient does. */
   public accountTo(accounts: IFakeLLMClientAccounts): void {
     this.accounts = accounts;
   }

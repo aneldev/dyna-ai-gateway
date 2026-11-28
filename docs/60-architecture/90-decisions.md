@@ -667,7 +667,7 @@ Every failed call — the tool threw, timed out, returned too much, got an input
 
 **Decision.** `check` receives `judge({instruction, model?})`: one classification call on the profile's cheap model (`EJudgeModel.CHEAP`, default) or main model, with a fixed classifier prompt, structured output in the issue shape and temperature 0 where [the model takes one](#d82-a-model-says-whether-it-takes-a-temperature). The guardrails put the evidence into the call themselves: an input rule's judge sends the prompt and the files its `fileFilter` picks, an output rule's judge sends the question and the answer, with `chunks` and `toolResults` on request.
 
-**Why.** A rule that classifies (moderation, topic scope, grounding) cannot be text matching. Rules are plain config created before the gateway exists, so the only other door to a model was a second gateway, whose calls escape the first one's usage adapter and trace. The judge is checked, reported and traced like every call and touches no thread, memory, template or tool.
+**Why.** A rule that classifies (moderation, topic scope, grounding) cannot be text matching. Rules are plain config created before the gateway exists, so the only other door to a model was a second gateway, whose calls escape the first one's usage adapter and trace. The judge is checked, reported and, once completed, traced like every call, and touches no thread, memory, template or tool.
 
 **Consequence.** A verdict the schema rejects is `rule_error`, never a pass. The judge call ends with the rule's timeout.
 

@@ -87,7 +87,7 @@ export class KbRetriever implements IKbRetriever {
    *
    * # Pitfalls
    *
-   * Up to two model calls per search (the rewrite when it is on and has history, the embedding), each checked by the
+   * Up to two model calls per search (the rewrite when it is on and has a summary or facts to draw on, the embedding), each checked by the
    * usage guard and traced when it completes. The search takes no abort signal: `prepareCall` checks the signal before
    * it, not during.
    */

@@ -126,7 +126,7 @@ interface ISdkOutcome {
  * `ILLMClientHooks`, `embed` turns texts into vectors. The `modelId` is resolved through the `ModelRegistry`, the credentials
  * come from the config, the provider adapters (`createLanguageModel`, `createEmbeddingModel`, one per `EModelProvider`, D84)
  * and the mappers to the SDK's shapes live in `utils/`. Because every model call passes here, the client also asks the
- * `UsageGuard` before and reports to it after every call (D121), and records every call that completes in the `Trace`
+ * `UsageGuard` before and reports to it after every call it approved (D121), and records every call that completes in the `Trace`
  * under the call's `ILLMClientCallMeta`; the gateway only annotates the entry afterwards. The system prompt arrives as
  * blocks (D123): a provider with a cache marker gets one message per block, the others the texts joined.
  *

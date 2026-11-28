@@ -122,8 +122,8 @@ implements the interface from scratch.
 
 **What must a replaced `llmClient` do besides calling the model?** Everything `ILLMClient` states: `complete` for one
 answer, `run` for the agent loop (the tool calls through the gateway's hooks, the pause, the step limit, the abort) and
-`embed` for the embeddings. Around each model call it asks the `usageGuard` first, reports the usage after it and
-writes the trace entry; a client that skips them leaves calls unaccounted and untraced. The contract is on the [`ILLMClient`](../30-api/index/interfaces/ILLMClient.md)
+`embed` for the embeddings. Around each model call it asks the `usageGuard` first, reports the usage after an approved one and
+writes the trace entry of a completed one; a client that skips them leaves calls unaccounted and untraced. The contract is on the [`ILLMClient`](../30-api/index/interfaces/ILLMClient.md)
 page.
 
 **Can I replace a class for one call only?** No. Per-call behaviour comes from the call's input (`profileId`,

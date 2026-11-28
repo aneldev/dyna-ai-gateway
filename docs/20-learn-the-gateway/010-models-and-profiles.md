@@ -379,7 +379,7 @@ into a `Date` in `loadAll`.
 
 - A call names `profileId`. The profile names the model, the tools, the approvals, the addendum and the limits.
 - The model registry is global: provider, `providerModelId`, `caps`, prices, `enabled`. A profile is per tenant.
-- `caps` decides tools, files, temperature, the context window and the output cap. `estimateCostUsd` prices every call.
+- `caps` decides tools, files, temperature, the context window and the output cap. `estimateCostUsd` prices every completed call.
 - Helper calls run on `cheapModelId`, else `defaultCheapModelId`. A judge falls back to the profile's `modelId`.
 - `upsertProfile` validates models, tools and skills before it saves. `removeProfile` refuses a profile a paused run
   waits on.
