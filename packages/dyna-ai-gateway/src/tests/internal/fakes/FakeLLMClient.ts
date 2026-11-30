@@ -36,8 +36,8 @@ export interface IFakeRunStep {
   /** Tokens of this step. Default: zero. */
   usage?: IUsage;
   /**
-   * How long the "model" takes for this step; an abort during it ends the step with the signal's reason.
-   * Default: no wait.
+   * How long the "model" takes for this step. An abort before the step returns (in `onCalled`, during the wait, in a
+   * TEXT_DELTA handler) ends it with the signal's reason and zero usage. Default: no wait.
    */
   delayMs?: number;
   /** Called the moment the "model" starts this step, before `delayMs`: a test presses "stop" here to abort during the model call. */
@@ -94,7 +94,10 @@ export class FakeLLMClient implements ILLMClient {
       delayMs,
       onCalled,
     }: {
-      /** How long the "model" takes; an abort during it rejects with the signal's reason. Default: no wait. */
+      /**
+       * How long the "model" takes. An abort before the result returns (in `onCalled`, during the wait, in a TEXT_DELTA
+       * handler) rejects with the signal's reason and zero usage. Default: no wait.
+       */
       delayMs?: number;
       /** Called the moment the "model" starts, before `delayMs`: a test presses "stop" here to abort during the model call. */
       onCalled?: () => void;
@@ -198,6 +201,8 @@ export class FakeLLMClient implements ILLMClient {
       }
       queued.onCalled?.();
       if (queued.delayMs) await waitUnlessAborted(queued.delayMs, abortSignal);
+      // As the LLMClient: a call the caller aborted is never returned, with or without a delay
+      abortSignal?.throwIfAborted();
 
       if (queued.result.text) {
         hooks?.onEvent({
@@ -208,6 +213,8 @@ export class FakeLLMClient implements ILLMClient {
           },
         });
       }
+      // An abort from a TEXT_DELTA handler too: the LLMClient checks the signal after the stream ends
+      abortSignal?.throwIfAborted();
       return {
         ...queued.result,
         traceId,
@@ -288,6 +295,7 @@ export class FakeLLMClient implements ILLMClient {
           const next = this.takeRunStep();
           next.onCalled?.();
           if (next.delayMs) await waitUnlessAborted(next.delayMs, abortSignal);
+          abortSignal?.throwIfAborted();
           if (next.text) {
             hooks.onEvent({
               event: {
@@ -297,6 +305,7 @@ export class FakeLLMClient implements ILLMClient {
               },
             });
           }
+          abortSignal?.throwIfAborted();
           return next;
         });
         const toolCalls = step.toolCalls ?? (step.toolCall ? [step.toolCall] : []);
@@ -322,7 +331,10 @@ export class FakeLLMClient implements ILLMClient {
     });
   }
 
-  /** Returns the vectors of `embedWith`'s function when one is set, else the next enqueued vectors. Throws when nothing is enqueued. */
+  /**
+   * Returns `[]` for no texts, as the LLMClient, without a usage check; else the vectors of `embedWith`'s function when one
+   * is set, else the next enqueued vectors. Throws when nothing is enqueued.
+   */
   public async embed(
     {
       modelId,
@@ -335,6 +347,8 @@ export class FakeLLMClient implements ILLMClient {
       texts,
       meta,
     });
+    // As the LLMClient: no texts, no model call, nothing to check or report
+    if (!texts.length) return [];
     const traceId = this.getNextTraceId();
     await this.askUsageGuard({
       meta,
