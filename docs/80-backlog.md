@@ -337,6 +337,10 @@ lists the sites (`-A1` shows the code of a call written over two lines). Only a 
 handler (`onToolError`, `onRuleError`); every other site, the abort and handler-failure logs of those two files included,
 calls none.
 
+#### Covered by
+
+DAIG-40135 (one optional `IAIGatewayConfig.onInternalError` handler).
+
 #### Found in
 
 DAIG-40114, the `Trace.record` review.
