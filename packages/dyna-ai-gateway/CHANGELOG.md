@@ -6,6 +6,19 @@ what breaks, the migration, and an AI prompt that performs the migration in your
 
 ## [Unreleased]
 
+### Changed
+
+- **The log line of a trace entry that could not be saved carries a code.** When `ITraceRepository.save` throws during
+  `Trace.record`, the line now starts with `Internal error 5387360651979: `; the call goes on as before. A log filter
+  that matched the old text from its start needs the new prefix.
+
+### Fixed
+
+- **A model call without provider credentials no longer leaves an approved usage check without its `addUsage`.** The
+  400 for a provider missing from `llmClient.providers` is now thrown before `IUsageAdapter.check`, in `complete` and in
+  `embed`, so an adapter that reserves in `check` keeps no reservation for a call that could not run. Such a call is a
+  400 even when the adapter would have denied it.
+
 ## [0.0.13-beta.12] - 2026-11-23
 
 ### Breaking changes
