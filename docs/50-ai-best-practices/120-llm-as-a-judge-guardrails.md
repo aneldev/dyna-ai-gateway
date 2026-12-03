@@ -1,6 +1,6 @@
 ---
 sidebar_label: LLM-as-a-judge guardrails
-description: "LLM-as-a-judge guardrails in TypeScript: deterministic checks first, then a short classification call on a cheap model for topic scope, moderation or grounding, with severities that block or flag, timeouts that fail closed, and every judge call traced."
+description: "LLM-as-a-judge guardrails in TypeScript: deterministic checks first, then a short classification call on a cheap model for topic scope, moderation or grounding, with severities that block or flag, timeouts that fail closed, and every completed judge call traced."
 keywords: [LLM as a judge, AI guardrails, LLM moderation, content moderation, topic guardrails, PII detection, TypeScript]
 ---
 
@@ -32,8 +32,8 @@ its verdict is part of the response.
    travel on the response's `issues`, for the UI to flag.
 6. **Scope the rule.** The rules are the gateway's and run on every call. A rule for one use case returns early on the
    other profiles.
-7. **Every judge is visible.** A judge call is checked by the usage adapter and traced with the kind `GUARDRAIL_JUDGE`,
-   with the issues of its check.
+7. **Every judge is visible.** A judge call is checked by the usage adapter and, once it completes, traced with the kind
+   `GUARDRAIL_JUDGE`, with the issues of its check.
 8. **Fail closed, and know it.** A rule that throws or passes its timeout is the `ERROR` `rule_error`. `onRuleError`
    reports it to your logs. The timeout is applied outside the rule, so a check that must not block bounds its own
    service call with a shorter timeout (`AbortSignal.timeout`), or races its `judge` call against a shorter timer (the

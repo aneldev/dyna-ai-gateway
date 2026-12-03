@@ -27,7 +27,7 @@ interfaces you implement or take in-memory.
 | Human in the loop | approval of a tool call, the model's questions as a form, review of the answer before the user sees it        |
 | Memory            | the thread's history as a sliding window or a summary, the user's facts across threads                        |
 | Knowledge base    | Markdown documents chunked, embedded and searched per tenant, library and book; citations                     |
-| Usage and trace   | your adapter asked before every model call and told what it used; one trace entry per model call              |
+| Usage and trace   | your adapter asked before every model call and told what it used; one trace entry per completed model call    |
 | Guardrails        | built-in input and output rules, your own rules, a judge on the cheap model or the main one                   |
 
 ## What stays in your application
@@ -51,5 +51,8 @@ const gateway = new AIGateway(config, {kbRetriever: (kbConfig, deps) => new MyKb
 
 Not needed to start. The details: [Class replacement](../60-architecture/30-class-replacement.md),
 the reasons behind each behaviour: [Decisions](../60-architecture/90-decisions.md).
+
+How it sits next to the Vercel AI SDK, LangChain, Mastra, LiteLLM and Portkey:
+[How it compares](../60-architecture/15-how-it-compares.md).
 
 Next: [Installation](20-installation.md).

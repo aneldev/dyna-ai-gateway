@@ -13,7 +13,7 @@ Installation, `gpt-6.1-terra` and `text-embedding-3-small`.
 ## 1. About
 
 What a gateway needs beyond the first answer: your own storage, a spend decision on every model call, calls that can be
-stopped, a clean shutdown, a job for what a crash or an absent approver leaves behind, and a trace of every model call.
+stopped, a clean shutdown, a job for what a crash or an absent approver leaves behind, and a trace of every completed model call.
 
 ## 2. Description
 
@@ -39,7 +39,7 @@ providers, and runs two jobs next to the server. Nothing in your calls changes.
 | 3  | [How do I stop the server cleanly?](../10-getting-started/90-faq.md#how-do-i-stop-the-server-cleanly)                                                                                                                                | `shutdown`                                      |
 | 4  | [What happens to the runs a crashed server left behind?](../10-getting-started/90-faq.md#what-happens-to-the-runs-a-crashed-server-left-behind)                                                                                      | `recoverStuckRuns`                              |
 | 5  | [Human in the loop: Expiry and cancel](../20-learn-the-gateway/040-human-in-the-loop.md#28-expiry-and-cancel), [Storage and restarts](../20-learn-the-gateway/040-human-in-the-loop.md#211-storage-and-restarts)                     | `expirePausedRuns`, the run repository          |
-| 6  | [Every model call leaves an entry](../60-architecture/90-decisions.md#every-model-call-leaves-an-entry), [D63](../60-architecture/90-decisions.md#d63-debug-true-attaches-the-transcript-to-the-answer)                              | the trace and `debug`                           |
+| 6  | [Every completed model call leaves an entry](../60-architecture/90-decisions.md#every-completed-model-call-leaves-an-entry), [D63](../60-architecture/90-decisions.md#d63-debug-true-attaches-the-transcript-to-the-answer)          | the trace and `debug`                           |
 | 7  | [Is the system prompt cached, and what does it cost?](../10-getting-started/90-faq.md#is-the-system-prompt-cached-and-what-does-it-cost)                                                                                             | prompt caching                                  |
 | 8  | [Storage adapters](../60-architecture/20-adapters.md)                                                                                                                                                                                | the seams and the table names                   |
 | 9  | [What the gateway checks and what it trusts](../60-architecture/10-architecture-and-trade-offs.md#7-what-the-gateway-checks-and-what-it-trusts), [Known limits](../60-architecture/10-architecture-and-trade-offs.md#8-known-limits) | the boundary of your application                |
@@ -52,7 +52,7 @@ flowchart LR
   App(["Your server"]) -->|"each call: keep timeoutMs at or under threadStore.leaseMs"| GW["AIGateway"]
   GW --> S["Storage: one repository or adapter per store"]
   GW --> U["Spend: your IUsageAdapter, before and after every model call"]
-  GW --> T["What happened: one trace entry per model call"]
+  GW --> T["What happened: one trace entry per completed model call"]
   Sig(["Your signal handler"]) -->|"shutdown()"| GW
   Job(["Your schedule, per tenant"]) -->|"expirePausedRuns, recoverStuckRuns"| GW
 ```
@@ -64,7 +64,7 @@ flowchart LR
 | A call's length | `timeoutMs` of the call; the per-tool and per-model-call timeouts    | keep `timeoutMs` at or under `threadStore.leaseMs`: a longer call on an existing thread lets a second call onto it, and a longer `resume` can be failed by the recovery job |
 | Shutdown        | `shutdown({timeoutMs})` in the signal handler                        | drains the calls, then the background work, as `whenIdle()` does                                                                                                            |
 | Jobs            | `expirePausedRuns` and `recoverStuckRuns`, per tenant, on a schedule | `recoverStuckRuns` touches a run only when it can take the thread's lease, so a live call is not touched while its `timeoutMs` is at most `leaseMs`                         |
-| What happened   | the trace repository, one entry per model call                       | each entry carries the model, the usage and the cost of its call                                                                                                            |
+| What happened   | the trace repository, one entry per completed model call             | each entry carries the model, the usage and the cost of its call                                                                                                            |
 
 ## 6. API you should know
 
@@ -135,9 +135,9 @@ Grouped by the part of the gateway you replace.
 
 ### 7.3 The model call
 
-| Symbol                                                   | Replace it when                          |
-|----------------------------------------------------------|------------------------------------------|
-| [`ILLMClient`](../30-api/index/interfaces/ILLMClient.md) | the provider calls go through your proxy |
+| Symbol                                                   | Replace it when                                                                                        |
+|----------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| [`ILLMClient`](../30-api/index/interfaces/ILLMClient.md) | the provider calls go through a proxy that needs more than a `baseUrl` (its own auth or request shape) |
 
 ### 7.4 Plugging your class in
 
@@ -256,7 +256,7 @@ const config: IAIGatewayConfig = {
   // What this path uses
   // your IUsageAdapter decides every model call (8.2); this one allows all
   usageGuard: {adapter: new InMemoryUsageAdapter()},
-  // one entry per model call: what the model saw and what it cost (8.6)
+  // one entry per completed model call: what the model saw and what it cost (8.6)
   trace: {repository: new InMemoryTraceRepository()},
   // a call on an existing thread holds it this long at most; keep timeoutMs at or under it
   threadStore: {repository: new InMemoryThreadRepository(), leaseMs: 300_000},
@@ -517,7 +517,8 @@ if (result.kind === EGatewayResponseKind.ANSWER) console.log(result.debug); // t
 - Your usage adapter decides every model call and receives its tokens and cost.
 - `abortSignal` and `timeoutMs` stop a call; `shutdown` drains the server.
 - `expirePausedRuns` and `recoverStuckRuns` run on a schedule.
-- The trace holds one entry per model call.
+- The trace holds one entry per completed model call, unless the repository fails to save it
+  ([Every completed model call leaves an entry](../60-architecture/90-decisions.md#every-completed-model-call-leaves-an-entry)).
 
 ## 11. FAQ
 

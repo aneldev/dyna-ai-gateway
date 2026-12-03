@@ -667,7 +667,7 @@ Every failed call — the tool threw, timed out, returned too much, got an input
 
 **Decision.** `check` receives `judge({instruction, model?})`: one classification call on the profile's cheap model (`EJudgeModel.CHEAP`, default) or main model, with a fixed classifier prompt, structured output in the issue shape and temperature 0 where [the model takes one](#d82-a-model-says-whether-it-takes-a-temperature). The guardrails put the evidence into the call themselves: an input rule's judge sends the prompt and the files its `fileFilter` picks, an output rule's judge sends the question and the answer, with `chunks` and `toolResults` on request.
 
-**Why.** A rule that classifies (moderation, topic scope, grounding) cannot be text matching. Rules are plain config created before the gateway exists, so the only other door to a model was a second gateway, whose calls escape the first one's usage adapter and trace. The judge is checked, reported and traced like every call and touches no thread, memory, template or tool.
+**Why.** A rule that classifies (moderation, topic scope, grounding) cannot be text matching. Rules are plain config created before the gateway exists, so the only other door to a model was a second gateway, whose calls escape the first one's usage adapter and trace. The judge is checked, reported and, once completed, traced like every call, and touches no thread, memory, template or tool.
 
 **Consequence.** A verdict the schema rejects is `rule_error`, never a pass. The judge call ends with the rule's timeout.
 
@@ -741,9 +741,9 @@ Every failed call — the tool threw, timed out, returned too much, got an input
 
 ## 18. Trace
 
-### Every model call leaves an entry
+### Every completed model call leaves an entry
 
-**Decision.** Each call writes an `ITraceEntry` with its kind (`ETraceKind`: chat, run step, memory, query rewrite, judge, embed), tenant, user, profile, thread and run, model, template version, usage, cost, the chunk ids it was given and the issues of its check, plus the full request and result. What of that is persisted is the repository's decision: it drops what it must not keep in `save`.
+**Decision.** Each completed call writes an `ITraceEntry` (a provider error, a timeout or an abort leaves none) with its kind (`ETraceKind`: chat, run step, memory, query rewrite, judge, embed), tenant, user, profile, thread and run, model, template version, usage, cost, the chunk ids it was given and the issues of its check, plus the full request and result. What of that is persisted is the repository's decision: it drops what it must not keep in `save`. An entry the repository fails to save is lost: `save` throwing is logged (`Internal error 5387360651979`) and the call goes on, since the model already answered and the usage was already passed to the usage adapter (`addUsage` runs first). An annotation the repository fails to load or save leaves the entry without its chunk ids, issues and template version; it is logged (`AIGateway error 53736440364301`) and the call goes on.
 
 **Consequence.** The trace is the place to answer "what did the model see and what did it cost"; `debug: true` on a call gives the same transcript on the response for development.
 

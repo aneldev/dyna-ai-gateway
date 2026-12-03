@@ -126,9 +126,9 @@ interface ISdkOutcome {
  * `ILLMClientHooks`, `embed` turns texts into vectors. The `modelId` is resolved through the `ModelRegistry`, the credentials
  * come from the config, the provider adapters (`createLanguageModel`, `createEmbeddingModel`, one per `EModelProvider`, D84)
  * and the mappers to the SDK's shapes live in `utils/`. Because every model call passes here, the client also asks the
- * `UsageGuard` before and reports to it after every call (D121), and records every call in the `Trace` under the call's
- * `ILLMClientCallMeta`; the gateway only annotates the entry afterwards. The system prompt arrives as blocks (D123): a
- * provider with a cache marker gets one message per block, the others the texts joined.
+ * `UsageGuard` before and reports to it after every call it approved (D121), and records every call that completes in the `Trace`
+ * under the call's `ILLMClientCallMeta`; the gateway only annotates the entry afterwards. The system prompt arrives as
+ * blocks (D123): a provider with a cache marker gets one message per block, the others the texts joined.
  *
  * Sits between the orchestration and the helpers that call a model (`Guardrails`' judge, `QueryRewriter`, the memories,
  * `Embedder`) and the providers behind the SDK.
@@ -164,14 +164,15 @@ export class LLMClient implements ILLMClient {
    *
    * > Checked before, reported and traced after; tool requests come back unexecuted.
    *
-   * Resolves the model, refuses a temperature on a model without `caps.temperature` (400, D82), asks the `UsageGuard`
-   * (a no rejects with the usage-denied error, 429, and the provider is not called), then makes the SDK call: streamed
-   * through `hooks.onEvent` (TEXT_DELTA, then DONE) when hooks are given, generated otherwise. Returns the text, the
-   * parsed structured output when the request had a schema, the tool requests as the model made them, the finish
-   * reason, the usage and the trace id. After the call the application is told what it used and the entry is recorded,
-   * also for a failed or aborted call (then with zero usage and no entry). A provider failure is a 502; an aborted
-   * signal rejects with its reason, the partial stream is neither returned nor traced (D90). An answer that does not
-   * parse against the schema is returned as text, for the `Guardrails` to report.
+   * Resolves the model, refuses a temperature on a model without `caps.temperature` (400, D82) and a provider without
+   * credentials in `providers` (400), asks the `UsageGuard` (a no rejects with the usage-denied error, 429, and the
+   * provider is not called), then makes the SDK call: streamed through `hooks.onEvent` (TEXT_DELTA, then DONE) when
+   * hooks are given, generated otherwise. Returns the text, the parsed structured output when the request had a schema,
+   * the tool requests as the model made them, the finish reason, the usage and the trace id. After the call the
+   * application is told what it used, also for a failed or aborted call (zero usage); the entry is recorded only for a
+   * call that completed. A provider failure is a 502; an aborted signal rejects with its reason, the partial stream is
+   * neither returned nor traced (D90). An answer that does not parse against the schema is returned as text, for the
+   * `Guardrails` to report.
    *
    * # Who needs it
    *
@@ -213,19 +214,6 @@ export class LLMClient implements ILLMClient {
         },
       });
     }
-    const traceId = randomUUID();
-    await this.askUsageGuard({
-      meta,
-      traceId,
-      modelId: model.id,
-      neededTokens: {
-        input: estimateRequestTokens({
-          request,
-          provider: model.provider,
-        }),
-        output: request.maxOutputTokens,
-      },
-    });
     const options = {
       model: createLanguageModel({
         model,
@@ -253,6 +241,21 @@ export class LLMClient implements ILLMClient {
         provider: model.provider,
       }),
     };
+    // Asked last, after every local refusal (credentials, the request's mapping):
+    // An approved check is then always followed by its addUsage
+    const traceId = randomUUID();
+    await this.askUsageGuard({
+      meta,
+      traceId,
+      modelId: model.id,
+      neededTokens: {
+        input: estimateRequestTokens({
+          request,
+          provider: model.provider,
+        }),
+        output: request.maxOutputTokens,
+      },
+    });
 
     const startedAt = Date.now();
     let outcome: ISdkOutcome;
@@ -429,10 +432,10 @@ export class LLMClient implements ILLMClient {
    *
    * > One vector per text, in order; checked, reported and traced like a completion.
    *
-   * Refuses a model without `caps.embeddings` (400), asks the `UsageGuard` with the token count of the texts, embeds
-   * them in one SDK call under the client's timeout and retries, then reports the usage and records the entry (kind
-   * EMBED, no request and no result: the usage is what matters). A provider failure is a 502, after the application was
-   * told the call used nothing. An empty list returns an empty list without a call.
+   * Refuses a model without `caps.embeddings` and a provider without credentials (400), asks the `UsageGuard` with the
+   * token count of the texts, embeds them in one SDK call under the client's timeout and retries, then reports the
+   * usage and records the entry (kind EMBED, no request and no result: the usage is what matters). A provider failure
+   * is a 502, after the application was told the call used nothing. An empty list returns an empty list without a call.
    *
    * # Who needs it
    *
@@ -459,6 +462,11 @@ export class LLMClient implements ILLMClient {
         data: {modelId: model.id},
       });
     }
+    const embeddingModel = createEmbeddingModel({
+      model,
+      credentials: this.getCredentials(model),
+    });
+    // After the credentials, as in complete: an approved check is always followed by its addUsage
     const traceId = randomUUID();
     await this.askUsageGuard({
       meta,
@@ -471,10 +479,6 @@ export class LLMClient implements ILLMClient {
         }), 0),
         output: 0,
       },
-    });
-    const embeddingModel = createEmbeddingModel({
-      model,
-      credentials: this.getCredentials(model),
     });
 
     let embedded: Awaited<ReturnType<typeof embedMany>>;

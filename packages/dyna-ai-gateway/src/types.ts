@@ -277,7 +277,7 @@ export interface IAIGatewayDeps {
   guardrails: IGuardrails;
   /** The one place that calls a model. */
   llmClient: ILLMClient;
-  /** The record of every model call. */
+  /** The record of every completed model call. */
   trace: ITrace;
 }
 

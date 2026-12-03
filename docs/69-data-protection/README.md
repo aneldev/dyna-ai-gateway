@@ -8,7 +8,7 @@ keywords: [data protection, GDPR, CCPA, HIPAA, LLM privacy, AI compliance, right
 ## About
 
 An application built on the gateway sends personal data to an LLM provider and keeps conversations, remembered facts
-and a trace of every model call. This section states what the privacy laws require of it, which tools the gateway gives
+and a trace of every completed model call. This section states what the privacy laws require of it, which tools the gateway gives
 for those duties, and how to use them.
 
 The section is technical documentation, not legal advice: the application's counsel decides how a law applies to it.

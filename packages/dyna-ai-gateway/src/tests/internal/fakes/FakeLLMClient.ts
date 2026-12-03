@@ -36,8 +36,8 @@ export interface IFakeRunStep {
   /** Tokens of this step. Default: zero. */
   usage?: IUsage;
   /**
-   * How long the "model" takes for this step; an abort during it ends the step with the signal's reason.
-   * Default: no wait.
+   * How long the "model" takes for this step. An abort before the step returns (in `onCalled`, during the wait, in a
+   * TEXT_DELTA handler) ends it with the signal's reason and zero usage. Default: no wait.
    */
   delayMs?: number;
   /** Called the moment the "model" starts this step, before `delayMs`: a test presses "stop" here to abort during the model call. */
@@ -56,7 +56,8 @@ export interface IFakeLLMClientAccounts {
  * Enqueue what the "model" answers, then let the gateway call `complete` / `run` / `embed`.
  * `run` is the real agent loop (`runAgentLoop`) with the script in place of the model, so tools, approvals, resume,
  * step limits and events behave exactly as with the LLMClient.
- * After `accountTo`, every `complete` and every run step is checked with the usage adapter, reported to it and traced as the LLMClient does it.
+ * After `accountTo`, every `complete`, every run step and every `embed` is checked with the usage adapter and reported to it as the
+ * LLMClient does it; `complete` and the run steps are traced too, `embed` is not.
  */
 export class FakeLLMClient implements ILLMClient {
   /** The arguments of every call, for assertions. */
@@ -74,7 +75,10 @@ export class FakeLLMClient implements ILLMClient {
   constructor(private readonly configuredProviders: EModelProvider[] = []) {
   }
 
-  /** From now on every call is checked with and reported to this UsageGuard and recorded in this Trace, as the LLMClient does. */
+  /**
+   * From now on every call is checked with this UsageGuard and reported to it when approved, as the LLMClient does.
+   * A completed `complete` or run step is recorded in this Trace; an `embed` is not.
+   */
   public accountTo(accounts: IFakeLLMClientAccounts): void {
     this.accounts = accounts;
   }
@@ -90,7 +94,10 @@ export class FakeLLMClient implements ILLMClient {
       delayMs,
       onCalled,
     }: {
-      /** How long the "model" takes; an abort during it rejects with the signal's reason. Default: no wait. */
+      /**
+       * How long the "model" takes. An abort before the result returns (in `onCalled`, during the wait, in a TEXT_DELTA
+       * handler) rejects with the signal's reason and zero usage. Default: no wait.
+       */
       delayMs?: number;
       /** Called the moment the "model" starts, before `delayMs`: a test presses "stop" here to abort during the model call. */
       onCalled?: () => void;
@@ -180,49 +187,50 @@ export class FakeLLMClient implements ILLMClient {
         output: request.maxOutputTokens,
       },
     });
-    const queued = this.completeQueues.get(meta.kind)?.shift();
-    if (!queued) {
-      throw dynaError({
-        code: 5372567786040,
-        message: `FakeLLMClient: complete() was called but no result is enqueued for the kind [${meta.kind}]`,
-      });
-    }
-    const result: IModelResult = {
-      ...queued.result,
+    const result = await this.settleOnFailure({
+      meta,
       traceId,
-    };
-    queued.onCalled?.();
-    try {
+      modelId: request.modelId,
+    }, async (): Promise<IModelResult> => {
+      const queued = this.completeQueues.get(meta.kind)?.shift();
+      if (!queued) {
+        throw dynaError({
+          code: 5372567786040,
+          message: `FakeLLMClient: complete() was called but no result is enqueued for the kind [${meta.kind}]`,
+        });
+      }
+      queued.onCalled?.();
       if (queued.delayMs) await waitUnlessAborted(queued.delayMs, abortSignal);
-    }
-    catch (error) {
-      await this.reportNoUsage({
-        meta,
-        traceId,
-        modelId: request.modelId,
-      });
-      throw error;
-    }
+      // As the LLMClient: a call the caller aborted is never returned, with or without a delay
+      abortSignal?.throwIfAborted();
 
-    if (result.text) {
-      hooks?.onEvent({
-        event: {
-          kind: ELLMClientEventKind.TEXT_DELTA,
-          text: result.text,
-          stepIndex: 0,
-        },
-      });
-    }
-    hooks?.onEvent({
-      event: {
-        kind: ELLMClientEventKind.DONE,
-        stepIndex: 0,
-      },
+      if (queued.result.text) {
+        hooks?.onEvent({
+          event: {
+            kind: ELLMClientEventKind.TEXT_DELTA,
+            text: queued.result.text,
+            stepIndex: 0,
+          },
+        });
+      }
+      // An abort from a TEXT_DELTA handler too: the LLMClient checks the signal after the stream ends
+      abortSignal?.throwIfAborted();
+      return {
+        ...queued.result,
+        traceId,
+      };
     });
     await this.account({
       meta,
       request,
       result,
+    });
+    // As the LLMClient: DONE after the usage and the trace are written
+    hooks?.onEvent({
+      event: {
+        kind: ELLMClientEventKind.DONE,
+        stepIndex: 0,
+      },
     });
     return result;
   }
@@ -279,28 +287,27 @@ export class FakeLLMClient implements ILLMClient {
             output: request.maxOutputTokens,
           },
         });
-        const step = this.takeRunStep();
-        step.onCalled?.();
-        try {
-          if (step.delayMs) await waitUnlessAborted(step.delayMs, abortSignal);
-        }
-        catch (error) {
-          await this.reportNoUsage({
-            meta,
-            traceId,
-            modelId: request.modelId,
-          });
-          throw error;
-        }
-        if (step.text) {
-          hooks.onEvent({
-            event: {
-              kind: ELLMClientEventKind.TEXT_DELTA,
-              text: step.text,
-              stepIndex,
-            },
-          });
-        }
+        const step = await this.settleOnFailure({
+          meta,
+          traceId,
+          modelId: request.modelId,
+        }, async (): Promise<IFakeRunStep> => {
+          const next = this.takeRunStep();
+          next.onCalled?.();
+          if (next.delayMs) await waitUnlessAborted(next.delayMs, abortSignal);
+          abortSignal?.throwIfAborted();
+          if (next.text) {
+            hooks.onEvent({
+              event: {
+                kind: ELLMClientEventKind.TEXT_DELTA,
+                text: next.text,
+                stepIndex,
+              },
+            });
+          }
+          abortSignal?.throwIfAborted();
+          return next;
+        });
         const toolCalls = step.toolCalls ?? (step.toolCall ? [step.toolCall] : []);
         const result: IModelResult = {
           modelId: request.modelId,
@@ -324,7 +331,10 @@ export class FakeLLMClient implements ILLMClient {
     });
   }
 
-  /** Returns the vectors of `embedWith`'s function when one is set, else the next enqueued vectors. Throws when nothing is enqueued. */
+  /**
+   * Returns `[]` for no texts, as the LLMClient, without a usage check; else the vectors of `embedWith`'s function when one
+   * is set, else the next enqueued vectors. Throws when nothing is enqueued.
+   */
   public async embed(
     {
       modelId,
@@ -337,6 +347,8 @@ export class FakeLLMClient implements ILLMClient {
       texts,
       meta,
     });
+    // As the LLMClient: no texts, no model call, nothing to check or report
+    if (!texts.length) return [];
     const traceId = this.getNextTraceId();
     await this.askUsageGuard({
       meta,
@@ -347,13 +359,20 @@ export class FakeLLMClient implements ILLMClient {
         output: 0,
       },
     });
-    const vectors = this.toVector ? texts.map(this.toVector) : this.embedQueue.shift();
-    if (!vectors) {
-      throw dynaError({
-        code: 5372567786049,
-        message: "FakeLLMClient: embed() was called but no vectors are enqueued",
-      });
-    }
+    const vectors = await this.settleOnFailure({
+      meta,
+      traceId,
+      modelId,
+    }, async (): Promise<number[][]> => {
+      const next = this.toVector ? texts.map(this.toVector) : this.embedQueue.shift();
+      if (!next) {
+        throw dynaError({
+          code: 5372567786049,
+          message: "FakeLLMClient: embed() was called but no vectors are enqueued",
+        });
+      }
+      return next;
+    });
     await this.accounts?.usageGuard.addUsage({
       ...toUsageCall(meta, traceId, modelId),
       date: new Date(),
@@ -453,7 +472,28 @@ export class FakeLLMClient implements ILLMClient {
     }
   }
 
-  /** As the LLMClient: an approved call that was aborted is reported with zero usage. */
+  /**
+   * Runs the work of an approved call; a throw (an abort during a scripted delay, nothing enqueued, a throwing `onCalled`
+   * or hook) is reported with zero usage first, as the LLMClient settles a failed call, then rethrown.
+   */
+  private async settleOnFailure<TResult>(
+    call: {
+      meta: ILLMClientCallMeta;
+      traceId: string;
+      modelId: string;
+    },
+    work: () => Promise<TResult>,
+  ): Promise<TResult> {
+    try {
+      return await work();
+    }
+    catch (error) {
+      await this.reportNoUsage(call);
+      throw error;
+    }
+  }
+
+  /** As the LLMClient: an approved call that failed or was aborted is reported with zero usage. */
   private async reportNoUsage(
     {
       meta,

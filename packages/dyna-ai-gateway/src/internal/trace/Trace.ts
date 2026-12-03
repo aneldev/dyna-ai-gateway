@@ -15,25 +15,26 @@ import {
 } from "./types";
 
 /**
- * Trace -- the audit log of every model call
+ * Trace -- the audit log of every completed model call
  *
  * # About
  *
  * > The black-box recorder: what was sent, what came back, what it cost, what the checks said.
  *
- * One entry per model call, written by the `LLMClient` through `record` with the request, the result, the usage and the
- * list-price cost; the gateway adds through `annotate` what it knows after its checks: the KB chunk ids, the issues, the
- * prompt template and its version. Helper calls (memory, query rewrite, guardrail judge, embedding) are entries of their own
- * `ETraceKind`. `query` serves an audit or debugging page; `delete` and `anonymizeByUser` are the forgetting side (D54, D119).
- * Tenant-scoped: every method takes the tenant, nothing crosses it.
+ * One entry per completed model call (a provider error, a timeout or an abort leaves none; an entry the repository fails
+ * to save is lost, and logged), written by the `LLMClient` through `record` with the request, the result, the usage and
+ * the list-price cost; the gateway adds through `annotate` what it knows after its checks: the KB chunk ids, the issues,
+ * the prompt template and its version. Helper calls (memory, query rewrite, guardrail judge, embedding) are entries of
+ * their own `ETraceKind`. `query` serves an audit or debugging page; `delete` and `anonymizeByUser` are the forgetting
+ * side (D54, D119). Tenant-scoped: every method takes the tenant, nothing crosses it.
  *
  * Sits between the `LLMClient` and the orchestration, which write, and the application's `ITraceRepository`, which stores.
  *
  * # Who needs it
  *
- * The `LLMClient` after every call; the orchestration (`annotateTraces`, `deleteThreads`, `forgetUser`); the application, as
- * `gateway.trace`, for its audit pages. Constructed once from `IAIGatewayConfig.trace`; an application replaces it through
- * `IAIGatewayDeps.trace`.
+ * The `LLMClient` after every completed call; the orchestration (`annotateTraces`, `deleteThreads`, `forgetUser`); the
+ * application, as `gateway.trace`, for its audit pages. Constructed once from `IAIGatewayConfig.trace`; an application
+ * replaces it through `IAIGatewayDeps.trace`.
  *
  * # What needs
  *
@@ -55,12 +56,13 @@ export class Trace implements ITrace {
    *
    * > The call already happened; a lost entry is logged, never thrown.
    *
-   * Saves the entry the `LLMClient` built (`save` inserts or replaces by id). When the repository throws, the error is
-   * logged and the call goes on: the answer belongs to the user, the audit gap to the server log.
+   * Saves the entry the `LLMClient` built (`save` inserts or replaces by id). When the repository throws, the entry is
+   * lost. The error is logged (`Internal error 5387360651979`) and the call goes on: the answer belongs to the user, the
+   * audit gap to the server log.
    *
    * # Who needs it
    *
-   * `LLMClient.account`, after every `complete` and `embed`, also for a failed or aborted call.
+   * `LLMClient.account`, after every `complete` and `embed` that completed; a failed or aborted call has no entry.
    */
   public async record(
     {entry}: {entry: ITraceEntry},
@@ -69,7 +71,7 @@ export class Trace implements ITrace {
       await this.config.repository.save({entry});
     }
     catch (error) {
-      console.error(`Trace: the entry [${entry.id}] could not be recorded`, error);
+      console.error(`Internal error 5387360651979: Trace: the entry [${entry.id}] could not be recorded`, error);
     }
   }
 

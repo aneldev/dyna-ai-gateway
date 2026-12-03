@@ -58,7 +58,7 @@ The `config` of [Installation](../10-getting-started/20-installation.md) already
 3. Every chunk gets its heading path, e.g. `Refunds > Paid invoices > Time limits`. The document's `title` is the first
    element. Its id is `docId#order`, so the same document gives the same ids again.
 4. The `Embedder` embeds the heading path and the text of every chunk, `batchSize` texts per call. The usage adapter checks
-   every call (kind `EMBED`), and the trace records it.
+   every call (kind `EMBED`), and the trace records each one that completes.
 5. The `VectorStore` deletes the document's old chunks and stores the new ones with the embedding model's id.
 
 The delete comes after the embedding. A failed embedding therefore leaves the index as it was. A re-save replaces the

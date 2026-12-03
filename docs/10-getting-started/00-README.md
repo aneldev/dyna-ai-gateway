@@ -4,7 +4,7 @@
 
 `dyna-ai-gateway` puts a language model inside a business application. The application calls `ask()` for an answer or
 `run()` for an agent with tools; the gateway assembles the prompt, keeps the conversation, applies the tool policies,
-pauses for a human when a policy says so, asks your code before every model call, and traces each one.
+pauses for a human when a policy says so, asks your code before every model call, and traces each one that completes.
 
 **You don't need to know everything, only what you need.** A first answer takes one configuration object and one call.
 Tools, approvals, memory, the knowledge base and the class replacements are there when a use case asks for them, and not

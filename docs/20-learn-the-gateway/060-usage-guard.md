@@ -35,6 +35,9 @@ user-memory extraction, an embedding of the knowledge-base search or of an inges
 4. After the call, the gateway calls `addUsage` with the factors, the tokens and the estimated cost. It does so also when
    the provider failed or the call was aborted, then with zero tokens and a cost of 0.
 
+A call the gateway refuses on its own (a provider without credentials, a temperature the model does not take) is refused
+before `check`: the adapter is asked nothing, so an approved `check` is always followed by its `addUsage`.
+
 The two calls of one model call carry the same `traceId`. An adapter that reserves in `check` settles the reservation in
 `addUsage` by that id.
 
@@ -42,16 +45,16 @@ The two calls of one model call carry the same `traceId`. An adapter that reserv
 
 Both calls carry the factors of [`IUsageCall`](../30-api/index/interfaces/IUsageCall.md):
 
-| Field       | Content                                                                             |
-|-------------|-------------------------------------------------------------------------------------|
-| `traceId`   | the id of the call's trace entry; pairs a `check` with its `addUsage`               |
-| `tenantId`  | the tenant that pays                                                                |
-| `userId`    | the user; absent for a system job                                                   |
-| `profileId` | the profile the call runs on; absent for a system job                               |
-| `modelId`   | the model that answers: the profile's main or cheap model, or the embedding model   |
-| `kind`      | what the call is for, an [`ETraceKind`](../30-api/index/enumerations/ETraceKind.md) |
-| `threadId`  | the thread; absent outside a thread (an ingestion)                                  |
-| `runId`     | the run the call is a step of; absent outside a run                                 |
+| Field       | Content                                                                                           |
+|-------------|---------------------------------------------------------------------------------------------------|
+| `traceId`   | the id of the call, and of its trace entry when it completes; pairs a `check` with its `addUsage` |
+| `tenantId`  | the tenant that pays                                                                              |
+| `userId`    | the user; absent for a system job                                                                 |
+| `profileId` | the profile the call runs on; absent for a system job                                             |
+| `modelId`   | the model that answers: the profile's main or cheap model, or the embedding model                 |
+| `kind`      | what the call is for, an [`ETraceKind`](../30-api/index/enumerations/ETraceKind.md)               |
+| `threadId`  | the thread; absent outside a thread (an ingestion)                                                |
+| `runId`     | the run the call is a step of; absent outside a run                                               |
 
 `check` adds `neededTokens` ([`IUsageCheckArgs`](../30-api/index/interfaces/IUsageCheckArgs.md)):
 

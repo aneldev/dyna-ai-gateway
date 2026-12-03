@@ -29,12 +29,13 @@ export interface ITrace {
    *
    * > The call already happened; a lost entry is logged, never thrown.
    *
-   * Saves the entry the `LLMClient` built (`save` inserts or replaces by id). When the repository throws, the error is
-   * logged and the call goes on: the answer belongs to the user, the audit gap to the server log.
+   * Saves the entry the `LLMClient` built (`save` inserts or replaces by id). When the repository throws, the entry is
+   * lost. The error is logged (`Internal error 5387360651979`) and the call goes on: the answer belongs to the user, the
+   * audit gap to the server log.
    *
    * # Who needs it
    *
-   * `LLMClient.account`, after every `complete` and `embed`, also for a failed or aborted call.
+   * `LLMClient.account`, after every `complete` and `embed` that completed; a failed or aborted call has no entry.
    */
   record(args: {entry: ITraceEntry}): Promise<void>;
 
@@ -138,7 +139,13 @@ export interface ITraceRepository {
    *
    * # Who needs it
    *
-   * `Trace.record`, for every model call; `Trace.annotate`, to write the entry back.
+   * `Trace.record`, for every completed model call; `Trace.annotate`, to write the entry back.
+   *
+   * # Pitfalls
+   *
+   * A throw here during `Trace.record` loses the entry: it is logged (`Internal error 5387360651979`) and the call goes on.
+   * During `Trace.annotate` it reaches `annotateTraces`, which logs it (`AIGateway error 53736440364301`); after a lost
+   * entry the annotation fails with 404 `5372588039586`, logged the same way.
    */
   save(args: {entry: ITraceEntry}): Promise<void>;
   /**
@@ -245,7 +252,7 @@ export interface ITraceEntry {
   request?: Omit<IModelRequest, "outputSchema">;
   /** Absent for EMBED. */
   result?: IModelResult;
-  /** What the provider reported; all zero for a failed or aborted call. */
+  /** What the provider reported: `inputTokens` and `outputTokens` zero where it reported none, the cache fields absent. */
   usage: IUsage;
   /** Filled by Trace.annotate for CHAT / RUN_STEP. */
   chunkIds: string[];

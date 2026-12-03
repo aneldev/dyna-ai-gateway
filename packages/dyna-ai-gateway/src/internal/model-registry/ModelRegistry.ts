@@ -150,7 +150,7 @@ export class ModelRegistry implements IModelRegistry {
    *
    * # Who needs it
    *
-   * `LLMClient`, after every call, for the UsageGuard and the trace.
+   * `LLMClient`, after every completed call, for the UsageGuard and the trace.
    */
   public async estimateCostUsd(
     {

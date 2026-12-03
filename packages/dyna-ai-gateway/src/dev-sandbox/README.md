@@ -23,7 +23,7 @@ Self-contained: everything is in this folder, nothing in the package's `package.
    export const config: IAIGatewayConfig = gatewayConfigKb;
    // or spread one and override: {...gatewayConfigKb, queryRewriter: {enabled: false}}
    ```
-   The sandbox swaps in its own trace (prints every model call) and vector adapter (lists the chunks); a config that registers
+   The sandbox swaps in its own trace (prints every completed model call) and vector adapter (lists the chunks); a config that registers
    its embedding model gets the sample documents (`src/tests/internal/samples/kbDocuments.ts`) ingested at start, and every call
    then searches every library.
 3. Run an entry (both compile with `ts-node`, work from any current directory; from the repo root also `pnpm sandbox-cli <ask|run>` / `pnpm sandbox-debug`):
@@ -89,18 +89,18 @@ from the debugger console, with breakpoints set in `src/`:
 
 The global of the console is `dynaEnv` (`IDynaEnv` in `sandbox.debug.ts`); its lists are live getters:
 
-| `dynaEnv.…`      | What it is                                                                                              |
-|------------------|---------------------------------------------------------------------------------------------------------|
-| `config`         | The `IAIGatewayConfig` of the session (yours, with the sandbox's trace and vector adapter); edit it, then `newAIGateway()` |
-| `aiGateway`      | The `AIGateway` of the config                                                                           |
-| `newAIGateway()` | Replaces `aiGateway` with a new `AIGateway` built from the current `config`, returns it                 |
-| `userContext`    | `sampleUser` with `now` = the time of the read                                                          |
+| `dynaEnv.…`      | What it is                                                                                                                     |
+|------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| `config`         | The `IAIGatewayConfig` of the session (yours, with the sandbox's trace and vector adapter); edit it, then `newAIGateway()`     |
+| `aiGateway`      | The `AIGateway` of the config                                                                                                  |
+| `newAIGateway()` | Replaces `aiGateway` with a new `AIGateway` built from the current `config`, returns it                                        |
+| `userContext`    | `sampleUser` with `now` = the time of the read                                                                                 |
 | `profileId`      | The profile of every call (`sandbox.config.ts`'s `profileId`; a call always names its profile, D103); change it in the console |
-| `kbFilters`      | The scope of every call: every library when the config ingested the sample documents, otherwise none    |
-| `kbChunks`       | Every chunk in the vector index (`utils/DebugVectorIndexAdapter.ts`)                                    |
-| `traces`         | Every traced model call so far, `ITraceEntry[]` (`utils/ConsoleTraceRepository.ts`)                     |
-| `devConsole`     | The sandbox's console switches (`utils/devConsole.ts`): `devConsole.setActive(dynaEnv.EDevConsole.TRACE, true)` |
-| `EDevConsole`    | The keys of `devConsole`: `TRACE`, `RUN_CHAT_SESSION`, `INGEST_SAMPLE_KB`, `KB_RETRIEVER`, `USER_MEMORY_STORE` |
+| `kbFilters`      | The scope of every call: every library when the config ingested the sample documents, otherwise none                           |
+| `kbChunks`       | Every chunk in the vector index (`utils/DebugVectorIndexAdapter.ts`)                                                           |
+| `traces`         | Every traced model call so far, `ITraceEntry[]` (`utils/ConsoleTraceRepository.ts`)                                            |
+| `devConsole`     | The sandbox's console switches (`utils/devConsole.ts`): `devConsole.setActive(dynaEnv.EDevConsole.TRACE, true)`                |
+| `EDevConsole`    | The keys of `devConsole`: `TRACE`, `RUN_CHAT_SESSION`, `INGEST_SAMPLE_KB`, `KB_RETRIEVER`, `USER_MEMORY_STORE`                 |
 
 For example:
 
@@ -119,14 +119,14 @@ Typing a full `run()` / `resume()` call for every turn is tedious. `dev-tools-he
 on `dynaEnv`, with `debug: true`, and remember the last response so the next call continues the same thread or run. Paste the
 whole file into the dev-tools console once per session (it is plain JavaScript, not loaded by `sandbox.debug.ts`):
 
-| Global | What it does |
-|---|---|
-| `start(prompt)` | `aiGateway.run()` on a new thread |
-| `reply(prompt)` | `run()` on the thread of the last response |
-| `resumeWithAction(action, extra?)` | `resume()` the last tool-approval pause with `"APPROVE"`, `"EDIT"` (`{editedInput}`) or `"REJECT"` (`{text}`) |
-| `resumeWithAnswers(...texts)` | `resume()` the last user-question pause with one string per question: an option name is picked, any other text is typed |
-| `useProfile(profileId?)` | every following call passes this `profileId`; on a `resume` it swaps the model of the paused run (D65). Without an argument a new call runs on the config's profile (`dynaEnv.profileId`, from `sandbox.config.ts` — a call always names its profile, D103) and a resume keeps the run's profile |
-| `lastResponse` | the last `TGatewayResponse` |
+| Global                             | What it does                                                                                                                                                                                                                                                                                     |
+|------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `start(prompt)`                    | `aiGateway.run()` on a new thread                                                                                                                                                                                                                                                                |
+| `reply(prompt)`                    | `run()` on the thread of the last response                                                                                                                                                                                                                                                       |
+| `resumeWithAction(action, extra?)` | `resume()` the last tool-approval pause with `"APPROVE"`, `"EDIT"` (`{editedInput}`) or `"REJECT"` (`{text}`)                                                                                                                                                                                    |
+| `resumeWithAnswers(...texts)`      | `resume()` the last user-question pause with one string per question: an option name is picked, any other text is typed                                                                                                                                                                          |
+| `useProfile(profileId?)`           | every following call passes this `profileId`; on a `resume` it swaps the model of the paused run (D65). Without an argument a new call runs on the config's profile (`dynaEnv.profileId`, from `sandbox.config.ts` — a call always names its profile, D103) and a resume keeps the run's profile |
+| `lastResponse`                     | the last `TGatewayResponse`                                                                                                                                                                                                                                                                      |
 
 Every helper returns the `TGatewayResponse`; a pause is in `response.envelopes` (one card per `kind`, `toolCall` or `userQuestions`, `allowed`).
 A helper that needs a pause throws when the last response is not one; the resume helpers answer the first card.
@@ -160,7 +160,7 @@ dev-sandbox/
    ├─ ingestSampleKb.ts            ingests the sample documents when the embedding model is registered; the call's kbFilters
    ├─ devOutputMode.ts             EDevOutputMode CLI | DEBUG, from AIGATEWAY_DEV_OUTPUT_MODE (set by the scripts)
    ├─ devConsole.ts                the sandbox's console switches (ConsoleController)
-   ├─ ConsoleTraceRepository.ts    in-memory Trace that prints every model call's IModelRequest (one console.log, per output mode); keeps the entries
+   ├─ ConsoleTraceRepository.ts    in-memory Trace that prints every completed model call's IModelRequest (one console.log, per output mode); keeps the entries
    ├─ DebugVectorIndexAdapter.ts   in-memory vector index that also lists its chunks (dynaEnv.kbChunks)
    ├─ runChatSession.ts            the prompt loop for any gateway; ask/run, pauses → resume
    ├─ askPauseDecision.ts          approve / reject / answer for a paused run

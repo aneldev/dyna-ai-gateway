@@ -51,11 +51,11 @@ export interface IGuardrailsConfig {
 }
 
 /**
- * What the Guardrails hold: the judge of the rules calls the model through the one client, so it is checked, reported and traced,
+ * What the Guardrails hold: the judge of the rules calls the model through the one client, so it is checked, reported and, once completed, traced,
  * and reads the model's caps from the registry (a temperature only where the model takes one, D82).
  */
 export interface IGuardrailsDeps {
-  /** The one client every judge call goes through: usage check, report and trace included. */
+  /** The one client every judge call goes through: usage check, report and, once completed, trace included. */
   llmClient: ILLMClient;
   /** Where the judge reads the caps of the model it asks (`caps.temperature`, D82). */
   modelRegistry: IModelRegistry;
@@ -176,8 +176,8 @@ export enum EJudgeModel {
 }
 
 /**
- * One classification call for a rule: a cheap, fixed-format model call, reported to the usage adapter and recorded in the trace
- * like every other call. One completion only: no thread, no memory, no templates, no tools and no guardrails on itself.
+ * One classification call for a rule: a cheap, fixed-format model call, reported to the usage adapter and, once completed,
+ * recorded in the trace like every other call. One completion only: no thread, no memory, no templates, no tools and no guardrails on itself.
  * The evidence of the check goes with it, the rule does not pass it: an input rule's judge sends the prompt, an output
  * rule's judge sends the question and the answer; the call's own arguments add files, KB chunks or tool results.
  * The call is aborted with the rule's `abortSignal` (its timeout).

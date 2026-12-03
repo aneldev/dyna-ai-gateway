@@ -41,14 +41,14 @@ The gateway has no database of its own. Every record goes through a repository o
 the config; the in-memory ones that ship are for development and tests
 ([the ten seams](../60-architecture/20-adapters.md#the-ten-seams)). The ones that hold personal data:
 
-| Seam                    | What it keeps about a user                                                                                                                               |
-|-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `IThreadRepository`     | The user's threads, every turn (prompt and answer), the thread memory                                                                                    |
-| `IUserMemoryRepository` | The facts remembered about the user, across threads                                                                                                      |
-| `IRunRepository`        | The runs that paused, with their request and messages; they stay after they end, until deleted                                                           |
-| `ITraceRepository`      | One entry per model call: the request as sent (system prompt, messages; files without their bytes) and the result; for an embedding call, the usage only |
-| `IBlobAdapter`          | The bytes of the files the user uploaded                                                                                                                 |
-| `IVectorIndexAdapter`   | The knowledge-base chunks: whatever personal data the application's documents contain                                                                    |
+| Seam                    | What it keeps about a user                                                                                                                                         |
+|-------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `IThreadRepository`     | The user's threads, every turn (prompt and answer), the thread memory                                                                                              |
+| `IUserMemoryRepository` | The facts remembered about the user, across threads                                                                                                                |
+| `IRunRepository`        | The runs that paused, with their request and messages; they stay after they end, until deleted                                                                     |
+| `ITraceRepository`      | One entry per completed model call: the request as sent (system prompt, messages; files without their bytes) and the result; for an embedding call, the usage only |
+| `IBlobAdapter`          | The bytes of the files the user uploaded                                                                                                                           |
+| `IVectorIndexAdapter`   | The knowledge-base chunks: whatever personal data the application's documents contain                                                                              |
 
 The user context (`IUserContext`: tenant, user, permissions, locale, time zone, now) is supplied on every call and is not
 stored as a record: its `tenantId` and `userId` key the records, and its locale, time zone and date are part of the system
@@ -301,7 +301,8 @@ model is the place to apply it.
 
 The technical safeguards of §164.312 are access control, audit controls, integrity, person or entity authentication and
 transmission security. The gateway's part: every store of user or tenant data is scoped by tenant, the user's own data also by user, and the
-trace keeps one entry per model call with the model, the usage and the cost, which serves audit. Authentication,
+trace keeps one entry per completed model call with the model, the usage and the cost, which serves audit (an entry
+the repository fails to save is lost: [Every completed model call leaves an entry](../60-architecture/90-decisions.md#every-completed-model-call-leaves-an-entry)). Authentication,
 encryption at rest and in transit, and the audit of who read the stores are the application's and its databases'.
 
 A proposed update of the Security Rule was published on 6 January 2025 (90 FR 898) and is not final; the regulatory agenda
