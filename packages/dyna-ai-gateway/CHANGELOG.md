@@ -6,6 +6,8 @@ what breaks, the migration, and an AI prompt that performs the migration in your
 
 ## [Unreleased]
 
+## [0.0.13-beta.13] - 2026-12-03
+
 ### Changed
 
 - **The log line of a trace entry that could not be saved carries a code.** When `ITraceRepository.save` throws during
