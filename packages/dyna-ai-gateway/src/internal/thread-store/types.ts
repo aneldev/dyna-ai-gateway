@@ -139,10 +139,11 @@ export interface IThreadStore {
    *
    * # About
    *
-   * > The turn, then the thread's `turnCount` and `updatedAt`.
+   * > The turn, the thread's `turnCount` raised by one, its `updatedAt` moved: one repository write.
    *
-   * Two repository writes, in that order. The turns of one answer are appended one after the other by `appendTurns`, so the
-   * repository's order is the order of the conversation.
+   * Reads the thread first (its 404), then calls the repository's `appendTurn`, which stores the turn and counts it itself:
+   * the store never saves the thread it read, so a slow writer cannot put an old count back. The turns of one answer are
+   * appended one after the other by `appendTurns`, so the repository's order is the order of the conversation.
    *
    * # Who needs it
    *
@@ -202,8 +203,10 @@ export interface IThreadStore {
    *
    * > What is omitted stays; `updatedAt` moves.
    *
-   * The status is the gateway's: AWAITING_HUMAN when a run pauses, OPEN again when it settles or closes. The title is the
-   * user's (`AIGateway.renameThread`).
+   * Reads the thread first (its 404), then writes only the given fields and `updatedAt` through the repository's
+   * `updateThread`: the turn count, the lease and the working memory are not touched. The status is the gateway's:
+   * AWAITING_HUMAN when a run pauses, OPEN again when it settles or closes. The title is the user's
+   * (`AIGateway.renameThread`).
    *
    * # Who needs it
    *
@@ -223,17 +226,22 @@ export interface IThreadStore {
    *
    * > The WorkingMemory's write; the thread's `updatedAt` stays, memory is not activity of the user.
    *
-   * Replaces the state whole (a copy of it).
+   * Reads the thread first (its 404), then replaces the state whole through the repository's `setWorkingMemory` and
+   * returns whether it was written. With `onlyIfNewer` true the write happens only when `state.updatedAtTurn` is higher
+   * than the stored one: a summary never overwrites a newer summary or a reset of the same turn. With `onlyIfNewer` false
+   * it always writes.
    *
    * # Who needs it
    *
-   * `WorkingMemory` only: its `saveContext` and `reset`.
+   * `WorkingMemory` only: its `saveContext` (the summary, true) and `reset` (false).
    */
   setWorkingMemory(args: {
     tenantId: string;
     threadId: string;
     state: IWorkingMemoryState;
-  }): Promise<void>;
+    /** True for a summary: written only over an older `updatedAtTurn`. False for a reset: always written. */
+    onlyIfNewer: boolean;
+  }): Promise<boolean>;
 
   /**
    * findThread -- one thread of a tenant, or null
@@ -315,19 +323,82 @@ export interface IThreadStore {
 /** Persistence seam. Only the store calls it. */
 export interface IThreadRepository {
   /**
-   * saveThread -- inserts or replaces the thread
+   * saveThread -- creates the thread
    *
    * # About
    *
    * > By `thread.id` within `thread.tenantId`; the turns are not part of it.
    *
-   * The thread record whole: title, status, working memory, lease, dates.
+   * Writes the new thread record whole: title, status, working memory, lease, dates. It only creates: every later change
+   * of the thread goes through `updateThread`, `setWorkingMemory`, `appendTurn` and the lease methods, each writing only
+   * its own fields, so a writer holding an old copy of the thread can never put old values back.
    *
    * # Who needs it
    *
-   * `ThreadStore.createThread`, `updateThread`, `appendTurn` (the counts), `setWorkingMemory`.
+   * `ThreadStore.createThread`, once per thread.
+   *
+   * # Pitfalls
+   *
+   * A thread id that exists in the tenant is a 409: the in-memory adapter throws it, a database refuses the duplicate key.
    */
   saveThread(args: {thread: IThread}): Promise<void>;
+  /**
+   * updateThread -- writes the title or the status of a thread
+   *
+   * # About
+   *
+   * > Only the fields given, and `updatedAt`.
+   *
+   * One database operation (MongoDB: `$set`; SQL: `UPDATE … SET`), never a load followed by a save. A field left out keeps
+   * its stored value; `turnCount`, `lease` and the working memory are never written here. An unknown thread changes
+   * nothing.
+   *
+   * # Who needs it
+   *
+   * `ThreadStore.updateThread`, for the status of a run and the user's rename.
+   *
+   * # Usage
+   *
+   * ## When shouldn't use it
+   *
+   * The working memory: `setWorkingMemory`. The turn count: `appendTurn` raises it.
+   */
+  updateThread(args: {
+    tenantId: string;
+    threadId: string;
+    fields: {
+      /** The user's title for the list. */
+      title?: string;
+      /** OPEN, AWAITING_HUMAN or CLOSED. */
+      status?: EThreadStatus;
+    };
+    /** The date of the change; always written. */
+    updatedAt: Date;
+  }): Promise<void>;
+  /**
+   * setWorkingMemory -- writes the working memory of a thread
+   *
+   * # About
+   *
+   * > The memory and nothing else, not even `updatedAt`; returns whether it was written.
+   *
+   * One database operation. With `onlyIfNewer` true (a summary) it writes only when `state.updatedAtTurn` is higher than
+   * the stored `workingMemory.updatedAtTurn`, as a condition of the same operation (MongoDB: in the filter of `updateOne`;
+   * SQL: in the `WHERE`): of two summaries written at once the one of the later turn stays, the first of two of the same
+   * turn stays, and a reset is never undone by a summary of the same or an older turn. With `onlyIfNewer` false (a reset)
+   * it always writes. An unknown thread returns false.
+   *
+   * # Who needs it
+   *
+   * `ThreadStore.setWorkingMemory`, for the WorkingMemory's summary (true) and its reset (false).
+   */
+  setWorkingMemory(args: {
+    tenantId: string;
+    threadId: string;
+    state: IWorkingMemoryState;
+    /** True for a summary: written only over an older `updatedAtTurn`. False for a reset: always written. */
+    onlyIfNewer: boolean;
+  }): Promise<boolean>;
   /**
    * loadThread -- the thread of a tenant by id
    *
@@ -366,22 +437,32 @@ export interface IThreadRepository {
     page: IPageArgs;
   }): Promise<IPage<IThread>>;
   /**
-   * appendTurn -- stores one turn at the end of the thread
+   * appendTurn -- stores one turn at the end of the thread and counts it
    *
    * # About
    *
    * > The order of appending is the order `loadTurns` returns.
    *
-   * The turn whole: role, parts, dates. The thread's counts are the store's, saved with `saveThread`.
+   * Stores the turn whole (role, parts, dates), raises the thread's `turnCount` by one and sets its `updatedAt` to `now`.
+   * The count is an increment in the database (MongoDB: `$inc`; SQL: `turn_count = turn_count + 1`), never a number
+   * computed from a loaded thread; the new count is the turn's position, which `loadTurns` orders by. One transaction
+   * where the database has one; otherwise the count is raised first and the turn inserted second, so a crash between them
+   * leaves a count one too high (a missing turn, nothing hidden) and never a turn the count does not reach.
    *
    * # Who needs it
    *
    * `ThreadStore.appendTurn`.
+   *
+   * # Pitfalls
+   *
+   * An unknown thread is a 404 and stores nothing.
    */
   appendTurn(args: {
     tenantId: string;
     threadId: string;
     turn: ITurn;
+    /** The thread's new `updatedAt`. */
+    now: Date;
   }): Promise<void>;
   /**
    * loadTurns -- a slice of the thread's turns
@@ -521,9 +602,12 @@ export interface IThread {
   title: string;
   /** OPEN, AWAITING_HUMAN while a run is paused, CLOSED after a pseudonymisation. */
   status: EThreadStatus;
-  /** Written by WorkingMemory only. */
+  /** Written by WorkingMemory only, through `setWorkingMemory`. */
   workingMemory: IWorkingMemoryState;
-  /** How many turns the thread holds; bumped by `appendTurn`, read by the run memory (D36) and the fact extraction. */
+  /**
+   * How many turns the thread holds; raised by the repository's `appendTurn` itself, read by the run memory (D36) and the
+   * fact extraction.
+   */
   turnCount: number;
   /** The call that runs on the thread now; null when none (D77). */
   lease: IThreadLease | null;

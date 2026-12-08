@@ -67,8 +67,9 @@ const MAX_PAGE_LIMIT = 200;
  * # Pitfalls
  *
  * Every method but `findThread`, `listThreadIds`, `delete` and `anonymizeByUser` throws a 404 for a thread that is missing,
- * deleted or of another tenant. `appendTurn` is two repository writes (the turn, then the thread's count); the turns of one
- * answer are appended in order, and the repository keeps that order.
+ * deleted or of another tenant. The store never saves a thread it has read: every change after `createThread` writes only
+ * its own fields (`appendTurn` raises the count in the repository), so a slow writer cannot put back a field it did not
+ * mean to change. The turns of one answer are appended in order, and the repository keeps that order.
  */
 export class ThreadStore implements IThreadStore {
   constructor(private readonly config: IThreadStoreConfig) {}
@@ -309,10 +310,11 @@ export class ThreadStore implements IThreadStore {
    *
    * # About
    *
-   * > The turn, then the thread's `turnCount` and `updatedAt`.
+   * > The turn, the thread's `turnCount` raised by one, its `updatedAt` moved: one repository write.
    *
-   * Two repository writes, in that order. The turns of one answer are appended one after the other by `appendTurns`, so the
-   * repository's order is the order of the conversation.
+   * Reads the thread first (its 404), then calls the repository's `appendTurn`, which stores the turn and counts it itself:
+   * the store never saves the thread it read, so a slow writer cannot put an old count back. The turns of one answer are
+   * appended one after the other by `appendTurns`, so the repository's order is the order of the conversation.
    *
    * # Who needs it
    *
@@ -329,7 +331,7 @@ export class ThreadStore implements IThreadStore {
       turn: ITurn;
     },
   ): Promise<void> {
-    const thread = await this.getThread({
+    await this.getThread({
       tenantId,
       threadId,
     });
@@ -337,13 +339,7 @@ export class ThreadStore implements IThreadStore {
       tenantId,
       threadId,
       turn,
-    });
-    await this.config.repository.saveThread({
-      thread: {
-        ...thread,
-        turnCount: thread.turnCount + 1,
-        updatedAt: new Date(),
-      },
+      now: new Date(),
     });
   }
 
@@ -432,8 +428,10 @@ export class ThreadStore implements IThreadStore {
    *
    * > What is omitted stays; `updatedAt` moves.
    *
-   * The status is the gateway's: AWAITING_HUMAN when a run pauses, OPEN again when it settles or closes. The title is the
-   * user's (`AIGateway.renameThread`).
+   * Reads the thread first (its 404), then writes only the given fields and `updatedAt` through the repository's
+   * `updateThread`: the turn count, the lease and the working memory are not touched. The status is the gateway's:
+   * AWAITING_HUMAN when a run pauses, OPEN again when it settles or closes. The title is the user's
+   * (`AIGateway.renameThread`).
    *
    * # Who needs it
    *
@@ -452,17 +450,18 @@ export class ThreadStore implements IThreadStore {
       status?: EThreadStatus;
     },
   ): Promise<void> {
-    const thread = await this.getThread({
+    await this.getThread({
       tenantId,
       threadId,
     });
-    await this.config.repository.saveThread({
-      thread: {
-        ...thread,
-        title: title ?? thread.title,
-        status: status ?? thread.status,
-        updatedAt: new Date(),
+    await this.config.repository.updateThread({
+      tenantId,
+      threadId,
+      fields: {
+        ...(title === undefined ? {} : {title}),
+        ...(status === undefined ? {} : {status}),
       },
+      updatedAt: new Date(),
     });
   }
 
@@ -473,32 +472,38 @@ export class ThreadStore implements IThreadStore {
    *
    * > The WorkingMemory's write; the thread's `updatedAt` stays, memory is not activity of the user.
    *
-   * Replaces the state whole (a copy of it).
+   * Reads the thread first (its 404), then replaces the state whole through the repository's `setWorkingMemory` and
+   * returns whether it was written. With `onlyIfNewer` true the write happens only when `state.updatedAtTurn` is higher
+   * than the stored one: a summary never overwrites a newer summary or a reset of the same turn. With `onlyIfNewer` false
+   * it always writes.
    *
    * # Who needs it
    *
-   * `WorkingMemory` only: its `saveContext` and `reset`.
+   * `WorkingMemory` only: its `saveContext` (the summary, true) and `reset` (false).
    */
   public async setWorkingMemory(
     {
       tenantId,
       threadId,
       state,
+      onlyIfNewer,
     }: {
       tenantId: string;
       threadId: string;
       state: IWorkingMemoryState;
+      /** True for a summary: written only over an older `updatedAtTurn`. False for a reset: always written. */
+      onlyIfNewer: boolean;
     },
-  ): Promise<void> {
-    const thread = await this.getThread({
+  ): Promise<boolean> {
+    await this.getThread({
       tenantId,
       threadId,
     });
-    await this.config.repository.saveThread({
-      thread: {
-        ...thread,
-        workingMemory: structuredClone(state),
-      },
+    return this.config.repository.setWorkingMemory({
+      tenantId,
+      threadId,
+      state,
+      onlyIfNewer,
     });
   }
 

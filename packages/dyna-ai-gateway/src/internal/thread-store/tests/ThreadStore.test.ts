@@ -121,16 +121,29 @@ describe("ThreadStore", () => {
         repository,
         store,
       } = setup();
-      const created = await createThread(store);
+      // An application's repository that soft-deletes: the thread is stored with `deletedAt` set
       await repository.saveThread({
         thread: {
-          ...created,
+          id: "thread-deleted",
+          tenantId: "tenant-a",
+          userId: "user-a",
+          title: "",
+          status: EThreadStatus.OPEN,
+          workingMemory: {
+            summary: "",
+            facts: {},
+            updatedAtTurn: 0,
+          },
+          turnCount: 0,
+          lease: null,
+          createdAt: new Date(1_000),
+          updatedAt: new Date(1_000),
           deletedAt: new Date(2_000),
         },
       });
       await expect(store.getThread({
         tenantId: "tenant-a",
-        threadId: created.id,
+        threadId: "thread-deleted",
       })).rejects.toMatchObject({code: 5372567786151});
     });
 
@@ -265,6 +278,7 @@ describe("ThreadStore", () => {
         tenantId: "tenant-a",
         threadId: thread.id,
         state,
+        onlyIfNewer: false,
       });
       expect((await store.getThread({
         tenantId: "tenant-a",
@@ -284,6 +298,7 @@ describe("ThreadStore", () => {
         tenantId: "tenant-a",
         threadId: thread.id,
         state,
+        onlyIfNewer: false,
       });
       expect(await store.getThread({
         tenantId: "tenant-a",
@@ -302,6 +317,7 @@ describe("ThreadStore", () => {
         tenantId: "tenant-a",
         threadId: thread.id,
         state: given,
+        onlyIfNewer: false,
       });
       given.facts.role = "changed";
       expect((await store.getThread({
@@ -316,6 +332,7 @@ describe("ThreadStore", () => {
         tenantId: "tenant-a",
         threadId: "missing",
         state,
+        onlyIfNewer: false,
       })).rejects.toMatchObject({status: 404});
     });
 
@@ -326,6 +343,7 @@ describe("ThreadStore", () => {
         tenantId: "tenant-b",
         threadId: thread.id,
         state,
+        onlyIfNewer: false,
       })).rejects.toMatchObject({status: 404});
     });
   });

@@ -51,7 +51,7 @@ test("a thread memory 50 turns behind is updated from the latest 20 turns and th
       data: {first},
     });
   }
-  // 50 turns the memory never saw, as after a row of failed updates
+  // 50 turns the memory never saw, as after a row of failed updates: the repository counts each one
   for (let index = 0; index < 50; index++) {
     await repository.appendTurn({
       tenantId,
@@ -65,25 +65,9 @@ test("a thread memory 50 turns behind is updated from the latest 20 turns and th
         }],
         createdAt: new Date(),
       },
+      now: new Date(),
     });
   }
-  const stored = await repository.loadThread({
-    tenantId,
-    threadId: first.threadId,
-  });
-  if (!stored) {
-    throw dynaError({
-      code: 5377210486179,
-      message: "Test setup: the thread is not stored",
-      data: {threadId: first.threadId},
-    });
-  }
-  await repository.saveThread({
-    thread: {
-      ...stored,
-      turnCount: stored.turnCount + 50,
-    },
-  });
 
   llmClient.enqueueComplete(makeModelResult({
     modelId: openAiModel.id,

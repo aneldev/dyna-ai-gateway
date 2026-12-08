@@ -3,6 +3,7 @@ import {
   EPartKind,
   ETurnRole,
 } from "../../../contracts";
+import {EThreadStatus} from "../../../internal/thread-store";
 
 import {InMemoryThreadRepository} from "../InMemoryThreadRepository";
 
@@ -18,12 +19,39 @@ const makeTurn = (turnId: string): ITurn => ({
   createdAt: new Date(1_000),
 });
 
+/** Creates the thread when the repository has none yet (a turn needs its thread), then appends the turns. */
 const appendTurns = async (repository: InMemoryThreadRepository, threadId: string, turnIds: string[]): Promise<void> => {
+  const thread = await repository.loadThread({
+    tenantId: "tenant-a",
+    threadId,
+  });
+  if (!thread) {
+    await repository.saveThread({
+      thread: {
+        id: threadId,
+        tenantId: "tenant-a",
+        userId: "user-a",
+        title: "",
+        status: EThreadStatus.OPEN,
+        workingMemory: {
+          summary: "",
+          facts: {},
+          updatedAtTurn: 0,
+        },
+        turnCount: 0,
+        lease: null,
+        createdAt: new Date(1_000),
+        updatedAt: new Date(1_000),
+        deletedAt: null,
+      },
+    });
+  }
   for (const turnId of turnIds) {
     await repository.appendTurn({
       tenantId: "tenant-a",
       threadId,
       turn: makeTurn(turnId),
+      now: new Date(1_000),
     });
   }
 };

@@ -166,8 +166,10 @@ with the next call.
 
 The stored state ([`IWorkingMemoryState`](../30-api/index/interfaces/IWorkingMemoryState.md): `summary`, `facts`,
 `updatedAtTurn`) is a field of the thread record, `IThread.workingMemory`. An application
-[`IThreadRepository`](../30-api/index/interfaces/IThreadRepository.md) persists it with the rest of the thread in
-`saveThread` and returns it in `loadThread`. A memory write does not move `IThread.updatedAt`.
+[`IThreadRepository`](../30-api/index/interfaces/IThreadRepository.md) stores it with the new thread in `saveThread`,
+writes it alone in `setWorkingMemory` and returns it in `loadThread`. A summary is written only when its `updatedAtTurn`
+is higher than the stored one (`onlyIfNewer`), so a slower summary or one of the same turn never undoes a newer summary
+or a reset; a reset is always written. A memory write does not move `IThread.updatedAt`.
 
 A thread is its user's: `getThreadMemory` and `resetThreadMemory` on another user's thread are a 404
 ([Who may read a thread](../10-getting-started/90-faq.md#who-may-read-a-thread-a-file-or-a-paused-run)).

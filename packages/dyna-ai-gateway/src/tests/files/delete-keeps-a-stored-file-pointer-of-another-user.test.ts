@@ -60,7 +60,7 @@ test("delete removes the owner's files with the thread and leaves a stored point
       data: {answer},
     });
   }
-  // A turn as stored before the check: it points at the other user's file
+  // A turn as stored before the check: it points at the other user's file; the repository counts it
   await repository.appendTurn({
     tenantId,
     threadId: answer.threadId,
@@ -73,23 +73,7 @@ test("delete removes the owner's files with the thread and leaves a stored point
       }],
       createdAt: new Date(),
     },
-  });
-  const thread = await repository.loadThread({
-    tenantId,
-    threadId: answer.threadId,
-  });
-  if (!thread) {
-    throw dynaError({
-      code: 5377210486137,
-      message: "Test setup: the thread of the answer is not stored",
-      data: {threadId: answer.threadId},
-    });
-  }
-  await repository.saveThread({
-    thread: {
-      ...thread,
-      turnCount: thread.turnCount + 1,
-    },
+    now: new Date(),
   });
 
   const deleted = await gateway.delete({

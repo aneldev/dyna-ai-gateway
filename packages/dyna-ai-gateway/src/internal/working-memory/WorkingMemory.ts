@@ -318,6 +318,7 @@ export class WorkingMemory implements IWorkingMemory {
         facts: {},
         updatedAtTurn: thread.turnCount,
       },
+      onlyIfNewer: false,
     });
   }
 }

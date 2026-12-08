@@ -64,20 +64,6 @@ describe("InMemoryThreadRepository — threads", () => {
     })).toBeNull();
   });
 
-  test("saveThread replaces the thread with the same threadId", async () => {
-    const repository = new InMemoryThreadRepository();
-    await saveThreads(repository, [makeThread("tenant-a", "thread-1")]);
-    await saveThreads(repository, [{
-      ...makeThread("tenant-a", "thread-1"),
-      title: "Renamed",
-    }]);
-    const thread = await repository.loadThread({
-      tenantId: "tenant-a",
-      threadId: "thread-1",
-    });
-    expect(thread?.title).toBe("Renamed");
-  });
-
   test("listThreads returns only the threads of that tenant and user", async () => {
     const repository = new InMemoryThreadRepository();
     await saveThreads(repository, [
@@ -135,6 +121,7 @@ describe("InMemoryThreadRepository — threads", () => {
           tenantId: "tenant-a",
           threadId,
           turn: makeTurn(turnId),
+          now: new Date(1_000),
         });
       }
       return repository;
@@ -177,16 +164,15 @@ describe("InMemoryThreadRepository — threads", () => {
 
     test("anonymizeByUser keeps the skeleton under the pseudonym, closed, without title, memory or turns", async () => {
       const repository = await seed();
-      await repository.saveThread({
-        thread: {
-          ...makeThread("tenant-a", "thread-1"),
-          turnCount: 2,
-          workingMemory: {
-            summary: "The user is Dennis",
-            facts: {name: "Dennis"},
-            updatedAtTurn: 2,
-          },
+      await repository.setWorkingMemory({
+        tenantId: "tenant-a",
+        threadId: "thread-1",
+        state: {
+          summary: "The user is Dennis",
+          facts: {name: "Dennis"},
+          updatedAtTurn: 2,
         },
+        onlyIfNewer: false,
       });
       expect(await repository.anonymizeByUser({
         ...owner,

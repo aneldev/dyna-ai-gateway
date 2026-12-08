@@ -45,7 +45,8 @@ const memorySchema = z.object({
  * Renders the MEMORY_WORKING template with the current summary and facts (or "(nothing yet)") and the caps, sends
  * `newTurns` as a plain transcript (`toTranscript`) to the cheap model with a structured output, cuts the summary to
  * `maxSummaryChars` and the facts to `maxFacts`, stores the new state on the thread with `updatedAtTurn` = `upToTurn`
- * and returns it.
+ * and returns it. The write is conditional (`onlyIfNewer`): when the stored memory is already at `upToTurn` or later (a
+ * summary written meanwhile by another writer, or a reset), it is not replaced, and the stored memory is returned.
  *
  * `current` is returned untouched when there is no new turn, when the model call fails (a refusal of the usage adapter
  * is silent, anything else is reported, error 53725977158851) or when the answer is not the expected structure
@@ -150,12 +151,19 @@ export const updateSummary = async (
     ),
     updatedAtTurn: upToTurn,
   };
-  await deps.threadStore.setWorkingMemory({
+  const written = await deps.threadStore.setWorkingMemory({
     tenantId,
     threadId,
     state,
+    onlyIfNewer: true,
   });
-  return state;
+  if (written) return state;
+  // A newer summary or a reset got there first: what is stored is the memory now
+  const thread = await deps.threadStore.getThread({
+    tenantId,
+    threadId,
+  });
+  return thread.workingMemory;
 };
 
 /** The facts as "key: value" lines for the MEMORY_WORKING template. */

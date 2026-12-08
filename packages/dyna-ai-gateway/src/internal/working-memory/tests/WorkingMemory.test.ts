@@ -181,6 +181,7 @@ describe("WorkingMemory", () => {
       await context.threadStore.setWorkingMemory({
         ...address(context.threadId),
         state: makeState(),
+        onlyIfNewer: false,
       });
       const loaded = await load(context);
       expect([texts(loaded).length, texts(loaded)[0], texts(loaded)[19], loaded.notes, loaded.issues]).toEqual([20, "text 5", "text 24", "", []]);
@@ -192,6 +193,7 @@ describe("WorkingMemory", () => {
       await context.threadStore.setWorkingMemory({
         ...address(context.threadId),
         state: makeState(),
+        onlyIfNewer: false,
       });
       const loaded = await load(context);
       expect([texts(loaded).length, texts(loaded)[0], loaded.notes, loaded.issues]).toEqual([
@@ -224,6 +226,7 @@ describe("WorkingMemory", () => {
       await context.threadStore.setWorkingMemory({
         ...address(context.threadId),
         state: makeState(),
+        onlyIfNewer: false,
       });
       const [bySliding, bySummary] = await Promise.all([
         load(context),
@@ -241,6 +244,7 @@ describe("WorkingMemory", () => {
       await context.threadStore.setWorkingMemory({
         ...address(context.threadId),
         state: makeState(),
+        onlyIfNewer: false,
       });
       expect((await load(context)).notes).toBe("");
     });
@@ -369,6 +373,7 @@ describe("WorkingMemory", () => {
       await context.threadStore.setWorkingMemory({
         ...address(context.threadId),
         state: makeState({updatedAtTurn: 2}),
+        onlyIfNewer: false,
       });
       enqueue(context.llmClient, answer);
       await saveContext(context);
@@ -469,6 +474,7 @@ describe("WorkingMemory", () => {
       await context.threadStore.setWorkingMemory({
         ...address(context.threadId),
         state: makeState({updatedAtTurn: 0}),
+        onlyIfNewer: false,
       });
       // Nothing is enqueued: the FakeLLMClient throws
       await saveContext(context);
@@ -513,6 +519,7 @@ describe("WorkingMemory", () => {
       await threadStore.setWorkingMemory({
         ...address(threadId),
         state: makeState(),
+        onlyIfNewer: false,
       });
       expect(await memory.getState(address(threadId))).toEqual(makeState());
     });
@@ -534,6 +541,7 @@ describe("WorkingMemory", () => {
       await threadStore.setWorkingMemory({
         ...address(threadId),
         state: makeState(),
+        onlyIfNewer: false,
       });
       await memory.reset(address(threadId));
       expect(await memory.getState(address(threadId))).toMatchObject({

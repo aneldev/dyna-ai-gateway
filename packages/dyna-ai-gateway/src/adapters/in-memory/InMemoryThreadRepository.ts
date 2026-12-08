@@ -12,6 +12,7 @@ import {
   IThreadRepository,
   EThreadStatus,
 } from "../../internal/thread-store";
+import {IWorkingMemoryState} from "../../internal/working-memory";
 
 import {makeTenantKey} from "./utils/makeTenantKey";
 
@@ -23,13 +24,14 @@ import {makeTenantKey} from "./utils/makeTenantKey";
  * > Behaves like a database without one: copies in and out, turns in insertion order.
  *
  * Implements `IThreadRepository` so the `ThreadStore` runs with no infrastructure. The threads and their turns are two
- * Maps keyed by tenant + id; the thread list is newest first by `createdAt`, then by id (D37). `acquireLease` is atomic
- * by construction: one synchronous read and write with no await between them.
+ * Maps keyed by tenant + id; the thread list is newest first by `createdAt`, then by id (D37). Every write after
+ * `saveThread` (`updateThread`, `setWorkingMemory`, `appendTurn`, the lease) is atomic by construction: one synchronous
+ * read and write with no await between them, touching only its own fields.
  *
  * # Who needs it
  *
  * The gateway tests (`gatewayConfigBase`), the dev sandbox and the cookbook's first run; an application uses its own
- * adapter.
+ * adapter. A test seeds a thread with `saveThread`, which only creates (a second save of the same id is a 409).
  *
  * # Pitfalls
  *
@@ -40,22 +42,136 @@ export class InMemoryThreadRepository implements IThreadRepository {
   private readonly turns = new Map<string, ITurn[]>();
 
   /**
-   * saveThread -- inserts or replaces the thread
+   * saveThread -- creates the thread
    *
    * # About
    *
    * > By `thread.id` within `thread.tenantId`; the turns are not part of it.
    *
-   * The thread record whole: title, status, working memory, lease, dates.
+   * Writes the new thread record whole: title, status, working memory, lease, dates. It only creates: every later change
+   * of the thread goes through `updateThread`, `setWorkingMemory`, `appendTurn` and the lease methods, each writing only
+   * its own fields, so a writer holding an old copy of the thread can never put old values back.
    *
    * # Who needs it
    *
-   * `ThreadStore.createThread`, `updateThread`, `appendTurn` (the counts), `setWorkingMemory`.
+   * `ThreadStore.createThread`, once per thread.
+   *
+   * # Pitfalls
+   *
+   * A thread id that exists in the tenant is a 409: the in-memory adapter throws it, a database refuses the duplicate key.
    */
   public async saveThread(
     {thread}: {thread: IThread},
   ): Promise<void> {
-    this.threads.set(makeTenantKey(thread.tenantId, thread.id), structuredClone(thread));
+    const key = makeTenantKey(thread.tenantId, thread.id);
+    if (this.threads.has(key)) {
+      throw dynaError({
+        code: 5381120840731,
+        status: 409,
+        message: `InMemoryThreadRepository: thread [${thread.id}] of tenant [${thread.tenantId}] exists already`,
+        data: {
+          tenantId: thread.tenantId,
+          threadId: thread.id,
+        },
+      });
+    }
+    this.threads.set(key, structuredClone(thread));
+  }
+
+  /**
+   * updateThread -- writes the title or the status of a thread
+   *
+   * # About
+   *
+   * > Only the fields given, and `updatedAt`.
+   *
+   * One database operation (MongoDB: `$set`; SQL: `UPDATE … SET`), never a load followed by a save. A field left out keeps
+   * its stored value; `turnCount`, `lease` and the working memory are never written here. An unknown thread changes
+   * nothing.
+   *
+   * # Who needs it
+   *
+   * `ThreadStore.updateThread`, for the status of a run and the user's rename.
+   *
+   * # Usage
+   *
+   * ## When shouldn't use it
+   *
+   * The working memory: `setWorkingMemory`. The turn count: `appendTurn` raises it.
+   */
+  public async updateThread(
+    {
+      tenantId,
+      threadId,
+      fields: {
+        title,
+        status,
+      },
+      updatedAt,
+    }: {
+      tenantId: string;
+      threadId: string;
+      fields: {
+        /** The user's title for the list. */
+        title?: string;
+        /** OPEN, AWAITING_HUMAN or CLOSED. */
+        status?: EThreadStatus;
+      };
+      /** The date of the change; always written. */
+      updatedAt: Date;
+    },
+  ): Promise<void> {
+    const key = makeTenantKey(tenantId, threadId);
+    const thread = this.threads.get(key);
+    if (!thread) return;
+    this.threads.set(key, {
+      ...thread,
+      title: title ?? thread.title,
+      status: status ?? thread.status,
+      updatedAt: new Date(updatedAt),
+    });
+  }
+
+  /**
+   * setWorkingMemory -- writes the working memory of a thread
+   *
+   * # About
+   *
+   * > The memory and nothing else, not even `updatedAt`; returns whether it was written.
+   *
+   * One database operation. With `onlyIfNewer` true (a summary) it writes only when `state.updatedAtTurn` is higher than
+   * the stored `workingMemory.updatedAtTurn`, as a condition of the same operation (MongoDB: in the filter of `updateOne`;
+   * SQL: in the `WHERE`): of two summaries written at once the one of the later turn stays, the first of two of the same
+   * turn stays, and a reset is never undone by a summary of the same or an older turn. With `onlyIfNewer` false (a reset)
+   * it always writes. An unknown thread returns false.
+   *
+   * # Who needs it
+   *
+   * `ThreadStore.setWorkingMemory`, for the WorkingMemory's summary (true) and its reset (false).
+   */
+  public async setWorkingMemory(
+    {
+      tenantId,
+      threadId,
+      state,
+      onlyIfNewer,
+    }: {
+      tenantId: string;
+      threadId: string;
+      state: IWorkingMemoryState;
+      /** True for a summary: written only over an older `updatedAtTurn`. False for a reset: always written. */
+      onlyIfNewer: boolean;
+    },
+  ): Promise<boolean> {
+    const key = makeTenantKey(tenantId, threadId);
+    const thread = this.threads.get(key);
+    if (!thread) return false;
+    if (onlyIfNewer && state.updatedAtTurn <= thread.workingMemory.updatedAtTurn) return false;
+    this.threads.set(key, {
+      ...thread,
+      workingMemory: structuredClone(state),
+    });
+    return true;
   }
 
   /**
@@ -147,30 +263,58 @@ export class InMemoryThreadRepository implements IThreadRepository {
   }
 
   /**
-   * appendTurn -- stores one turn at the end of the thread
+   * appendTurn -- stores one turn at the end of the thread and counts it
    *
    * # About
    *
    * > The order of appending is the order `loadTurns` returns.
    *
-   * The turn whole: role, parts, dates. The thread's counts are the store's, saved with `saveThread`.
+   * Stores the turn whole (role, parts, dates), raises the thread's `turnCount` by one and sets its `updatedAt` to `now`.
+   * The count is an increment in the database (MongoDB: `$inc`; SQL: `turn_count = turn_count + 1`), never a number
+   * computed from a loaded thread; the new count is the turn's position, which `loadTurns` orders by. One transaction
+   * where the database has one; otherwise the count is raised first and the turn inserted second, so a crash between them
+   * leaves a count one too high (a missing turn, nothing hidden) and never a turn the count does not reach.
    *
    * # Who needs it
    *
    * `ThreadStore.appendTurn`.
+   *
+   * # Pitfalls
+   *
+   * An unknown thread is a 404 and stores nothing.
    */
   public async appendTurn(
     {
       tenantId,
       threadId,
       turn,
+      now,
     }: {
       tenantId: string;
       threadId: string;
       turn: ITurn;
+      /** The thread's new `updatedAt`. */
+      now: Date;
     },
   ): Promise<void> {
     const key = makeTenantKey(tenantId, threadId);
+    const thread = this.threads.get(key);
+    if (!thread) {
+      throw dynaError({
+        code: 5381120840742,
+        status: 404,
+        message: `InMemoryThreadRepository: unknown thread [${threadId}] for tenant [${tenantId}]`,
+        data: {
+          tenantId,
+          threadId,
+        },
+      });
+    }
+    this.threads.set(key, {
+      ...thread,
+      turnCount: thread.turnCount + 1,
+      updatedAt: new Date(now),
+    });
     this.turns.set(key, [...this.turns.get(key) ?? [], structuredClone(turn)]);
   }
 
