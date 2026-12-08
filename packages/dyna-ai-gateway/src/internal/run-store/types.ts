@@ -126,7 +126,9 @@ export interface IRunStore {
    *
    * > For the status changes nobody races for.
    *
-   * Loads the run (a 404 when missing) and saves it with the new status and `updatedAt` now; nothing else changes.
+   * Loads the run for the 404 of a missing one (error 5372577355245), then writes the new status and `updatedAt` now
+   * through the repository's `setStatus`, which writes nothing else. The loaded run is never saved back, so a field
+   * another writer changed meanwhile (`pending`, the messages) stays as that writer left it.
    *
    * # Who needs it
    *
@@ -134,7 +136,7 @@ export interface IRunStore {
    *
    * # Pitfalls
    *
-   * Read-then-save: a concurrent writer can be overwritten. PAUSED to anything is `transition`'s job.
+   * Not a compare-and-set: the last status written wins. PAUSED to anything is `transition`'s job.
    */
   setStatus(args: {
     tenantId: string;
@@ -200,7 +202,14 @@ export interface IRunRepository {
    *
    * # Who needs it
    *
-   * `RunStore.save` and `setStatus`.
+   * `RunStore.save`, for the run object a call holds (a pause, a review's settlement, a profile switch).
+   *
+   * # Usage
+   *
+   * ## When shouldn't use it
+   *
+   * A status change of a stored run: `setStatus` writes the status alone; a save of a loaded copy would put back what
+   * another writer changed meanwhile.
    */
   save(args: {run: IRun}): Promise<void>;
   /**
@@ -258,6 +267,34 @@ export interface IRunRepository {
     from: ERunStatus;
     to: ERunStatus;
   }): Promise<IRun | null>;
+  /**
+   * setStatus -- writes the status of a run
+   *
+   * # About
+   *
+   * > The status and `updatedAt`, nothing else.
+   *
+   * One database operation (MongoDB: `$set`; SQL: `UPDATE … SET`), never a load followed by a save: `pending`, the
+   * messages and every other field keep their stored value, so a writer that read the run earlier cannot put an old copy
+   * back. An unknown run changes nothing.
+   *
+   * # Who needs it
+   *
+   * `RunStore.setStatus`, for the status changes nobody races for: the settlement of a finished run, a closing.
+   *
+   * # Usage
+   *
+   * ## When shouldn't use it
+   *
+   * A change that must be taken once (PAUSED to anything): `transition`.
+   */
+  setStatus(args: {
+    tenantId: string;
+    runId: string;
+    status: ERunStatus;
+    /** The date of the change; always written. */
+    updatedAt: Date;
+  }): Promise<void>;
   /**
    * delete -- hard-deletes the runs of threads
    *

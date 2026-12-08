@@ -27,8 +27,8 @@ import {
  *
  * # Who needs it
  *
- * `HumanGate` for every pause and decision; `settleRun`, `settleReview`, `closeRun` for the status of a finished run;
- * `AIGateway.getPausedRun`, `recoverStuckRuns` and the resume path; `AIProfileStore` to refuse deleting a profile with
+ * `HumanGate` for every pause and decision; `settleRun`, `closeRun` and `AIGateway.closeFailedRun` for the status of a
+ * finished run (`setStatus`); `settleReview` to save a settled review (`save`); `AIGateway.getPausedRun`, `recoverStuckRuns` and the resume path; `AIProfileStore` to refuse deleting a profile with
  * paused runs; `forgetUser` and `deleteThreads` for the GDPR paths. An application replaces it with its own `IRunStore` in
  * `overrides.runStore`.
  *
@@ -49,8 +49,8 @@ import {
  *
  * # Pitfalls
  *
- * `setStatus` is read-then-save, not atomic: it is for status changes nobody races for. A status two callers can race
- * for (a resume against a cancel) goes through `transition`.
+ * `setStatus` writes the status alone but is not a compare-and-set: it is for status changes nobody races for. A status
+ * two callers can race for (a resume against a cancel) goes through `transition`.
  */
 export class RunStore implements IRunStore {
   constructor(private readonly config: IRunStoreConfig) {}
@@ -214,7 +214,9 @@ export class RunStore implements IRunStore {
    *
    * > For the status changes nobody races for.
    *
-   * Loads the run (a 404 when missing) and saves it with the new status and `updatedAt` now; nothing else changes.
+   * Loads the run for the 404 of a missing one (error 5372577355245), then writes the new status and `updatedAt` now
+   * through the repository's `setStatus`, which writes nothing else. The loaded run is never saved back, so a field
+   * another writer changed meanwhile (`pending`, the messages) stays as that writer left it.
    *
    * # Who needs it
    *
@@ -222,7 +224,7 @@ export class RunStore implements IRunStore {
    *
    * # Pitfalls
    *
-   * Read-then-save: a concurrent writer can be overwritten. PAUSED to anything is `transition`'s job.
+   * Not a compare-and-set: the last status written wins. PAUSED to anything is `transition`'s job.
    */
   public async setStatus(
     {
@@ -235,16 +237,15 @@ export class RunStore implements IRunStore {
       status: ERunStatus;
     },
   ): Promise<void> {
-    const run = await this.load({
+    await this.load({
       tenantId,
       runId,
     });
-    await this.config.repository.save({
-      run: {
-        ...run,
-        status,
-        updatedAt: new Date(),
-      },
+    await this.config.repository.setStatus({
+      tenantId,
+      runId,
+      status,
+      updatedAt: new Date(),
     });
   }
 

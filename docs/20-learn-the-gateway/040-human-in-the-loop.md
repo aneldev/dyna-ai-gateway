@@ -229,11 +229,14 @@ instances. In production, implement `IRunRepository` over your database
 | `load`            | the run, or `null` when it is missing or of another tenant                                                                         |
 | `listByStatus`    | the tenant's runs in one `ERunStatus`, one user's when `userId` is given                                                           |
 | `transition`      | moves a run from `from` to `to` atomically; `null` when it is missing or not in `from`; clears `pending` when `to` is not `PAUSED` |
+| `setStatus`       | writes the status and `updatedAt` of a run, nothing else; an unknown run changes nothing                                           |
 | `delete`          | hard-deletes the runs of the listed threads, or of all of them for `"all"`                                                         |
 | `anonymizeByUser` | replaces the user with a pseudonym and empties what the user said; an open run becomes `CANCELLED`                                 |
 
 `transition` is one conditional update, never a load followed by a save: the condition on the status in the filter is
 what lets exactly one of two racing resumes through.
+`setStatus` is one update of two fields, never a load followed by a save, so a status written as a run ends cannot put
+back an older copy of its messages or pending pause.
 
 A server that dies inside a `resume` leaves its run `RUNNING`. `recoverStuckRuns({tenantId})`, scheduled next to
 `expirePausedRuns`, fails such runs and opens their threads

@@ -14,8 +14,9 @@ import {makeTenantKey} from "./utils/makeTenantKey";
  *
  * > Behaves like a database without one: copies in and out, lists in insertion order.
  *
- * Implements `IRunRepository` so the `RunStore` runs with no infrastructure. `transition` is atomic by construction: one
- * synchronous read and write with no await between them, which is what a real adapter gets from a conditional update.
+ * Implements `IRunRepository` so the `RunStore` runs with no infrastructure. `transition` and `setStatus` are atomic by
+ * construction: one synchronous read and write with no await between them, which is what a real adapter gets from a
+ * conditional update or a field write.
  *
  * # Who needs it
  *
@@ -40,7 +41,14 @@ export class InMemoryRunRepository implements IRunRepository {
    *
    * # Who needs it
    *
-   * `RunStore.save` and `setStatus`.
+   * `RunStore.save`, for the run object a call holds (a pause, a review's settlement, a profile switch).
+   *
+   * # Usage
+   *
+   * ## When shouldn't use it
+   *
+   * A status change of a stored run: `setStatus` writes the status alone; a save of a loaded copy would put back what
+   * another writer changed meanwhile.
    */
   public async save(
     {run}: {run: IRun},
@@ -143,6 +151,51 @@ export class InMemoryRunRepository implements IRunRepository {
     };
     this.runs.set(key, structuredClone(moved));
     return structuredClone(moved);
+  }
+
+  /**
+   * setStatus -- writes the status of a run
+   *
+   * # About
+   *
+   * > The status and `updatedAt`, nothing else.
+   *
+   * One database operation (MongoDB: `$set`; SQL: `UPDATE … SET`), never a load followed by a save: `pending`, the
+   * messages and every other field keep their stored value, so a writer that read the run earlier cannot put an old copy
+   * back. An unknown run changes nothing.
+   *
+   * # Who needs it
+   *
+   * `RunStore.setStatus`, for the status changes nobody races for: the settlement of a finished run, a closing.
+   *
+   * # Usage
+   *
+   * ## When shouldn't use it
+   *
+   * A change that must be taken once (PAUSED to anything): `transition`.
+   */
+  public async setStatus(
+    {
+      tenantId,
+      runId,
+      status,
+      updatedAt,
+    }: {
+      tenantId: string;
+      runId: string;
+      status: ERunStatus;
+      /** The date of the change; always written. */
+      updatedAt: Date;
+    },
+  ): Promise<void> {
+    const key = makeTenantKey(tenantId, runId);
+    const run = this.runs.get(key);
+    if (!run) return;
+    this.runs.set(key, {
+      ...run,
+      status,
+      updatedAt: new Date(updatedAt),
+    });
   }
 
   /**
