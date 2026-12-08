@@ -109,7 +109,7 @@ export class InMemoryVectorIndexAdapter implements IVectorIndexAdapter {
    * > Best first, filtered by library, book, tags and language.
    *
    * Only the tenant's records are searched; the filters are AND-ed as `IChunkFilters` says; the score is `IChunkHit.score`:
-   * 0..1, best 1.
+   * 0..1, best 1. `queryText` holds the words of the question, for an adapter that also searches by keyword.
    *
    * # Who needs it
    *
@@ -124,6 +124,16 @@ export class InMemoryVectorIndexAdapter implements IVectorIndexAdapter {
     }: {
       tenantId: string;
       vector: number[];
+      /**
+       * The words the vector was made from: the question as the retriever embedded it.
+       *
+       * > What a keyword (BM25) search needs next to the vector, to find an exact term the vector misses.
+       *
+       * An adapter that searches by vector only ignores it, as `InMemoryVectorIndexAdapter` does.
+       *
+       * @example "error E-4012 on checkout" - the code is matched as a word, not by meaning
+       */
+      queryText: string;
       k: number;
       filters: IChunkFilters;
     },

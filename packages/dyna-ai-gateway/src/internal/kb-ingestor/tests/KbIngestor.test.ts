@@ -66,6 +66,7 @@ const setup = (config: IKbIngestorConfig = {}, indexModelId = "embedding-a"): IS
       vectorStore.search({
         tenantId,
         vector: toVector(text),
+        queryText: text,
         k: 10,
         filters,
       }),

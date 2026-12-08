@@ -64,8 +64,8 @@ a check that is too strict blocks faithful quotes.
 - **The threshold is a measurement, not a constant.** The right `minScore` depends on the embedding model, the chunking
   and your questions. Measure it (chapter 3.4) before you call a value strict.
 - **A similarity cut drops relevant passages written in other words.** Hybrid search (keyword plus vector) and a
-  reranker usually find more of them. Neither is built in; a retriever of your own replaces the gateway's through
-  `overrides.kbRetriever` ([Add a knowledge base to the LLM: FAQ](../20-learn-the-gateway/070-knowledge-base.md#6-faq)).
+  reranker usually find more of them. Neither is built in: a keyword search goes in your vector index adapter, and a
+  reranker in a retriever of your own, passed in `overrides.kbRetriever` ([Add a knowledge base to the LLM: FAQ](../20-learn-the-gateway/070-knowledge-base.md#6-faq)).
 - **A grounded answer can be grounded in the wrong excerpt.** Two documents that contradict each other, an outdated
   version, or hostile text inside a document all pass a grounding check. The pitfalls cover each.
 

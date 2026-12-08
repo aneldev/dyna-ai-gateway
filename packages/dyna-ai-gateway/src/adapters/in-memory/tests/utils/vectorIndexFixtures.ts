@@ -54,6 +54,7 @@ export const searchIds = async (adapter: InMemoryVectorIndexAdapter, filters: Pa
   const hits = await adapter.search({
     tenantId: "tenant-a",
     vector: [1, 0],
+    queryText: "refund",
     k,
     filters: {
       ...allLibraries,

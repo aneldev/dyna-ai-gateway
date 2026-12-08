@@ -152,6 +152,7 @@ export class KbRetriever implements IKbRetriever {
     const allHits = await this.deps.vectorStore.search({
       tenantId,
       vector,
+      queryText: query,
       k,
       filters,
     });

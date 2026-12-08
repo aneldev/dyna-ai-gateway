@@ -31,6 +31,7 @@ const searchTexts = async (adapter: InMemoryVectorIndexAdapter, tenantId = "tena
   const hits = await adapter.search({
     tenantId,
     vector: [1, 0],
+    queryText: "refund",
     k: 10,
     filters: allLibraries,
   });

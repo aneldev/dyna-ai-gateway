@@ -59,6 +59,7 @@ const searchIds = async (store: VectorStore, filters: IChunkFilters = everything
   (await store.search({
     tenantId,
     vector: [1, 0],
+    queryText: "refund",
     k: 10,
     filters,
   })).map(hit => hit.chunk.id);
@@ -78,6 +79,7 @@ describe("VectorStore", () => {
       const hits = await store.search({
         tenantId: "tenant-a",
         vector: [1, 0],
+        queryText: "refund",
         k: 10,
         filters: everything,
       });
@@ -133,6 +135,7 @@ describe("VectorStore", () => {
       const hits = await store.search({
         tenantId: "tenant-a",
         vector: [1, 0],
+        queryText: "refund",
         k: 2,
         filters: everything,
       });
@@ -174,6 +177,7 @@ describe("VectorStore", () => {
       await expect(store.search({
         tenantId: "tenant-a",
         vector: [1, 0, 0],
+        queryText: "refund",
         k: 5,
         filters: everything,
       })).rejects.toMatchObject({

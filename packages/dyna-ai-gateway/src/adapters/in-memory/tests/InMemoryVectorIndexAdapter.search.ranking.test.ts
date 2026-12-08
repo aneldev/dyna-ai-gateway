@@ -13,6 +13,7 @@ describe("InMemoryVectorIndexAdapter — search: score, order, k", () => {
     const hits = await adapter.search({
       tenantId: "tenant-a",
       vector: [1, 0],
+      queryText: "refund",
       k: 1,
       filters: allLibraries,
     });
@@ -27,6 +28,7 @@ describe("InMemoryVectorIndexAdapter — search: score, order, k", () => {
     const hits = await adapter.search({
       tenantId: "tenant-a",
       vector: [1, 0],
+      queryText: "refund",
       k: 1,
       filters: allLibraries,
     });

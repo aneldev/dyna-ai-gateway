@@ -432,6 +432,12 @@ never reaches the adapter. The adapter's `search` honours the rest of
 [`IChunkFilters`](../30-api/index/interfaces/IChunkFilters.md): `"all"`, an empty `bookIds` as every book, and `tags`
 matched when the chunk has any of them (the in-memory index matches nothing for `tags: []`; decide what yours does).
 
+`search` also receives `queryText`: the text the vector was made from, which is the rewritten query when the rewriter
+ran and the prompt otherwise. An index that has a keyword search can use it to find an exact term, such as an SKU or an
+error code, that the vector misses. A hit found by its words is cut like any other when its score is under `minScore`: give it
+a score of 0..1 that passes, or lower `kbRetriever.minScore`. The sketch above and `InMemoryVectorIndexAdapter` search by
+vector only and do not read `queryText`.
+
 ## 4. Pitfalls
 
 - **`"all"` as the default scope.** The gateway does not check who may read a library. A scope wider than the user's
@@ -498,7 +504,9 @@ A call with `libraryIds: []` costs nothing. A call with a scope costs one embedd
 is true and the thread has a summary or facts, and the prompt tokens of up to `k` chunks.
 
 **Can I add a reranker or keyword search?**
-Not built in. Pass your own `IKbRetriever` in `overrides.kbRetriever`, the second argument of `new AIGateway(config, overrides)`.
+Neither is built in. A keyword search belongs in your `IVectorIndexAdapter`: its `search` receives the words of the query as
+`queryText` ([3.7](#37-the-applications-vector-index)). For a reranker, pass your own `IKbRetriever` in
+`overrides.kbRetriever`, the second argument of `new AIGateway(config, overrides)`.
 The `QueryRewriter`, the `MdChunker` and the `Embedder` are replaced the same way.
 
 **Is a document missing from the index while it is saved again?**

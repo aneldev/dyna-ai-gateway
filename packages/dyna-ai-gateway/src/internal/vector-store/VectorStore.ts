@@ -206,7 +206,8 @@ export class VectorStore implements IVectorStore {
    *
    * Filters by tenant and by `filters` (libraries, books, tags, language), returns at most `k` hits with their score.
    * An empty `filters.libraryIds` finds nothing, without asking the index: a scope that came out empty by accident never
-   * opens every library. A vector of another length than the index is a 400 (error 5372772695100).
+   * opens every library. A vector of another length than the index is a 400 (error 5372772695100). `queryText` is passed
+   * on to the adapter unchanged.
    *
    * # Who needs it
    *
@@ -220,11 +221,22 @@ export class VectorStore implements IVectorStore {
     {
       tenantId,
       vector,
+      queryText,
       k,
       filters,
     }: {
       tenantId: string;
       vector: number[];
+      /**
+       * The words the vector was made from: the question as the retriever embedded it.
+       *
+       * > What a keyword (BM25) search needs next to the vector, to find an exact term the vector misses.
+       *
+       * An adapter that searches by vector only ignores it, as `InMemoryVectorIndexAdapter` does.
+       *
+       * @example "error E-4012 on checkout" - the code is matched as a word, not by meaning
+       */
+      queryText: string;
       k: number;
       filters: IChunkFilters;
     },
@@ -245,6 +257,7 @@ export class VectorStore implements IVectorStore {
     return this.config.adapter.search({
       tenantId,
       vector,
+      queryText,
       k,
       filters,
     });
