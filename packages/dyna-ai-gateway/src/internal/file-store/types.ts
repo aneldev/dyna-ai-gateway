@@ -157,6 +157,8 @@ export interface IFileStore {
  * Blob storage seam.
  * A key, and a removeByPrefix prefix, may begin with "/" (the empty tenant, D130): use it unchanged, never trimmed or
  * resolved as a path.
+ * Every method receives the tenant of the call next to the key, so an adapter can keep a tenant's files in a place of
+ * its own without reading the tenant out of the key.
  */
 export interface IBlobAdapter {
   /**
@@ -168,11 +170,15 @@ export interface IBlobAdapter {
    *
    * The `mime` is stored with the bytes so the signed URL can serve them with the right type.
    *
+   * `tenantId` is the tenant the call is for: an adapter that keeps tenants in places of their own (a bucket, a prefix)
+   * reads it. The key is the same with or without it.
+   *
    * # Who needs it
    *
    * `FileStore.put`.
    */
   put(args: {
+    tenantId: string;
     key: string;
     bytes: Uint8Array;
     mime: string;
@@ -186,11 +192,17 @@ export interface IBlobAdapter {
    *
    * Throws a 404 for a key that does not exist.
    *
+   * `tenantId` is the tenant the call is for: an adapter that keeps tenants in places of their own (a bucket, a prefix)
+   * reads it. The key is the same with or without it.
+   *
    * # Who needs it
    *
    * `FileStore.getBytes`.
    */
-  get(args: {key: string}): Promise<Uint8Array>;
+  get(args: {
+    tenantId: string;
+    key: string;
+  }): Promise<Uint8Array>;
   /**
    * signedUrl -- a URL that serves the blob for a while
    *
@@ -200,11 +212,15 @@ export interface IBlobAdapter {
    *
    * A URL valid for `ttlSec` seconds. Throws a 404 for a key that does not exist.
    *
+   * `tenantId` is the tenant the call is for: an adapter that keeps tenants in places of their own (a bucket, a prefix)
+   * reads it. The key is the same with or without it.
+   *
    * # Who needs it
    *
    * `FileStore.getSignedUrl`.
    */
   signedUrl(args: {
+    tenantId: string;
     key: string;
     ttlSec: number;
   }): Promise<string>;
@@ -217,11 +233,17 @@ export interface IBlobAdapter {
    *
    * Removes the bytes and the media type stored under the key.
    *
+   * `tenantId` is the tenant the call is for: an adapter that keeps tenants in places of their own (a bucket, a prefix)
+   * reads it. The key is the same with or without it.
+   *
    * # Who needs it
    *
    * `FileStore.remove`.
    */
-  remove(args: {key: string}): Promise<void>;
+  remove(args: {
+    tenantId: string;
+    key: string;
+  }): Promise<void>;
   /**
    * removeByPrefix -- deletes every blob under a prefix
    *
@@ -231,9 +253,15 @@ export interface IBlobAdapter {
    *
    * Removes every blob whose key starts with the prefix and returns how many went.
    *
+   * `tenantId` is the tenant the call is for: an adapter that keeps tenants in places of their own (a bucket, a prefix)
+   * reads it. The key is the same with or without it.
+   *
    * # Who needs it
    *
    * `FileStore.removeFilesByUser`, for the user's folder (GDPR erasure).
    */
-  removeByPrefix(args: {prefix: string}): Promise<number>;
+  removeByPrefix(args: {
+    tenantId: string;
+    prefix: string;
+  }): Promise<number>;
 }

@@ -18,7 +18,8 @@ interface IBlob {
  * > Behaves like a bucket without one: copies in and out, keys with "/" as folders.
  *
  * Implements `IBlobAdapter` so the `FileStore` runs with no infrastructure. `signedUrl` returns an `in-memory://` URL
- * that nothing serves: a test asserts on it, a browser cannot open it.
+ * that nothing serves: a test asserts on it, a browser cannot open it. The `tenantId` of a call is not read: every
+ * tenant lives in the one Map, and the key keeps them apart.
  *
  * # Who needs it
  *
@@ -41,6 +42,9 @@ export class InMemoryBlobAdapter implements IBlobAdapter {
    *
    * The `mime` is stored with the bytes so the signed URL can serve them with the right type.
    *
+   * `tenantId` is the tenant the call is for: an adapter that keeps tenants in places of their own (a bucket, a prefix)
+   * reads it. The key is the same with or without it.
+   *
    * # Who needs it
    *
    * `FileStore.put`.
@@ -51,6 +55,7 @@ export class InMemoryBlobAdapter implements IBlobAdapter {
       bytes,
       mime,
     }: {
+      tenantId: string;
       key: string;
       bytes: Uint8Array;
       mime: string;
@@ -74,12 +79,18 @@ export class InMemoryBlobAdapter implements IBlobAdapter {
    *
    * Throws a 404 for a key that does not exist.
    *
+   * `tenantId` is the tenant the call is for: an adapter that keeps tenants in places of their own (a bucket, a prefix)
+   * reads it. The key is the same with or without it.
+   *
    * # Who needs it
    *
    * `FileStore.getBytes`.
    */
   public async get(
-    {key}: {key: string},
+    {key}: {
+      tenantId: string;
+      key: string;
+    },
   ): Promise<Uint8Array> {
     return this.getBlob(key).bytes.slice();
   }
@@ -93,6 +104,9 @@ export class InMemoryBlobAdapter implements IBlobAdapter {
    *
    * A URL valid for `ttlSec` seconds. Throws a 404 for a key that does not exist.
    *
+   * `tenantId` is the tenant the call is for: an adapter that keeps tenants in places of their own (a bucket, a prefix)
+   * reads it. The key is the same with or without it.
+   *
    * # Who needs it
    *
    * `FileStore.getSignedUrl`.
@@ -102,6 +116,7 @@ export class InMemoryBlobAdapter implements IBlobAdapter {
       key,
       ttlSec,
     }: {
+      tenantId: string;
       key: string;
       ttlSec: number;
     },
@@ -119,12 +134,18 @@ export class InMemoryBlobAdapter implements IBlobAdapter {
    *
    * Removes the bytes and the media type stored under the key.
    *
+   * `tenantId` is the tenant the call is for: an adapter that keeps tenants in places of their own (a bucket, a prefix)
+   * reads it. The key is the same with or without it.
+   *
    * # Who needs it
    *
    * `FileStore.remove`.
    */
   public async remove(
-    {key}: {key: string},
+    {key}: {
+      tenantId: string;
+      key: string;
+    },
   ): Promise<void> {
     this.blobs.delete(key);
   }
@@ -138,12 +159,18 @@ export class InMemoryBlobAdapter implements IBlobAdapter {
    *
    * Removes every blob whose key starts with the prefix and returns how many went.
    *
+   * `tenantId` is the tenant the call is for: an adapter that keeps tenants in places of their own (a bucket, a prefix)
+   * reads it. The key is the same with or without it.
+   *
    * # Who needs it
    *
    * `FileStore.removeFilesByUser`, for the user's folder (GDPR erasure).
    */
   public async removeByPrefix(
-    {prefix}: {prefix: string},
+    {prefix}: {
+      tenantId: string;
+      prefix: string;
+    },
   ): Promise<number> {
     const keys = [...this.blobs.keys()].filter(key => key.startsWith(prefix));
     keys.forEach(key => this.blobs.delete(key));

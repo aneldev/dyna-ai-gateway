@@ -149,6 +149,7 @@ export class FileStore implements IFileStore {
 
     const id = randomUUID();
     await this.config.adapter.put({
+      tenantId,
       key: this.getKey(tenantId, userId, id),
       bytes,
       mime,
@@ -188,7 +189,10 @@ export class FileStore implements IFileStore {
       fileId: string;
     },
   ): Promise<Uint8Array> {
-    return this.config.adapter.get({key: this.getKey(tenantId, userId, fileId)});
+    return this.config.adapter.get({
+      tenantId,
+      key: this.getKey(tenantId, userId, fileId),
+    });
   }
 
   /**
@@ -224,6 +228,7 @@ export class FileStore implements IFileStore {
     },
   ): Promise<string> {
     return this.config.adapter.signedUrl({
+      tenantId,
       key: this.getKey(tenantId, userId, fileId),
       ttlSec,
     });
@@ -254,7 +259,10 @@ export class FileStore implements IFileStore {
       fileId: string;
     },
   ): Promise<void> {
-    await this.config.adapter.remove({key: this.getKey(tenantId, userId, fileId)});
+    await this.config.adapter.remove({
+      tenantId,
+      key: this.getKey(tenantId, userId, fileId),
+    });
   }
 
   /**
@@ -279,7 +287,10 @@ export class FileStore implements IFileStore {
       userId: string;
     },
   ): Promise<number> {
-    return this.config.adapter.removeByPrefix({prefix: this.getUserFolder(tenantId, userId) + SEPARATOR});
+    return this.config.adapter.removeByPrefix({
+      tenantId,
+      prefix: this.getUserFolder(tenantId, userId) + SEPARATOR,
+    });
   }
 
   /** The blob key of a file: the user's folder plus the id; an id outside `FILE_ID` is a 400. */

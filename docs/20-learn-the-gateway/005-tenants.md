@@ -48,19 +48,19 @@ their choice.
 
 ### 2.2 What is kept per tenant, and what is shared
 
-| Data                    | Scope                | Repository                                                                             |
-|-------------------------|----------------------|----------------------------------------------------------------------------------------|
-| profiles                | per tenant           | [`IAIProfileRepository`](../30-api/index/interfaces/IAIProfileRepository.md)           |
-| threads and turns       | per tenant, per user | [`IThreadRepository`](../30-api/index/interfaces/IThreadRepository.md)                 |
-| runs (running, paused)  | per tenant           | [`IRunRepository`](../30-api/index/interfaces/IRunRepository.md)                       |
-| files                   | per tenant, per user | [`IBlobAdapter`](../30-api/index/interfaces/IBlobAdapter.md), by the key               |
-| user facts              | per tenant, per user | [`IUserMemoryRepository`](../30-api/index/interfaces/IUserMemoryRepository.md)         |
-| knowledge-base chunks   | per tenant           | [`IVectorIndexAdapter`](../30-api/index/interfaces/IVectorIndexAdapter.md)             |
-| trace entries           | per tenant           | [`ITraceRepository`](../30-api/index/interfaces/ITraceRepository.md)                   |
-| usage                   | the application's    | [`IUsageAdapter`](../30-api/index/interfaces/IUsageAdapter.md) gets `tenantId`         |
-| models                  | shared               | [`IModelRegistryRepository`](../30-api/index/interfaces/IModelRegistryRepository.md)   |
-| system prompt templates | shared               | [`IPromptTemplateRepository`](../30-api/index/interfaces/IPromptTemplateRepository.md) |
-| tools                   | shared               | `toolRegistry` in the config                                                           |
+| Data                    | Scope                | Repository                                                                              |
+|-------------------------|----------------------|-----------------------------------------------------------------------------------------|
+| profiles                | per tenant           | [`IAIProfileRepository`](../30-api/index/interfaces/IAIProfileRepository.md)            |
+| threads and turns       | per tenant, per user | [`IThreadRepository`](../30-api/index/interfaces/IThreadRepository.md)                  |
+| runs (running, paused)  | per tenant           | [`IRunRepository`](../30-api/index/interfaces/IRunRepository.md)                        |
+| files                   | per tenant, per user | [`IBlobAdapter`](../30-api/index/interfaces/IBlobAdapter.md), by the key and `tenantId` |
+| user facts              | per tenant, per user | [`IUserMemoryRepository`](../30-api/index/interfaces/IUserMemoryRepository.md)          |
+| knowledge-base chunks   | per tenant           | [`IVectorIndexAdapter`](../30-api/index/interfaces/IVectorIndexAdapter.md)              |
+| trace entries           | per tenant           | [`ITraceRepository`](../30-api/index/interfaces/ITraceRepository.md)                    |
+| usage                   | the application's    | [`IUsageAdapter`](../30-api/index/interfaces/IUsageAdapter.md) gets `tenantId`          |
+| models                  | shared               | [`IModelRegistryRepository`](../30-api/index/interfaces/IModelRegistryRepository.md)    |
+| system prompt templates | shared               | [`IPromptTemplateRepository`](../30-api/index/interfaces/IPromptTemplateRepository.md)  |
+| tools                   | shared               | `toolRegistry` in the config                                                            |
 
 How a repository receives the tenant is in [Adapters](../60-architecture/20-adapters.md). The gateway knows no default and no shared profile: each tenant gets its own profiles through `aiProfileStore.upsertProfile`, and a
 call that names a profile its tenant does not have is a 404

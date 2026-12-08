@@ -75,6 +75,7 @@ describe("FileStore", () => {
       const spy = jest.spyOn(adapter, "put");
       const file = await put(store);
       expect(spy.mock.calls[0][0]).toEqual({
+        tenantId: "tenant-a",
         key: `tenant-a/apps/crm/ai-files/user-a/${file.id}`,
         bytes,
         mime: "image/png",
@@ -219,6 +220,7 @@ describe("FileStore", () => {
       expect([Boolean(url), spy.mock.calls[0][0]]).toEqual([
         true,
         {
+          tenantId: "tenant-a",
           key: `tenant-a/apps/crm/ai-files/user-a/${file.id}`,
           ttlSec: 900,
         },

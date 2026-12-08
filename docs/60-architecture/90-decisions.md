@@ -774,6 +774,17 @@ prefix of the tenant `acme` when `path` is empty.
 accept `""` as a tenant id, as the in-memory ones do, and an `IBlobAdapter` must keep a leading `/`
 ([The blob adapter](../20-learn-the-gateway/092-chat-files.md#29-the-blob-adapter)).
 
+### D132: The blob adapter receives the tenant
+
+**Decision.** The five methods of `IBlobAdapter` (`put`, `get`, `signedUrl`, `remove`, `removeByPrefix`) receive the
+`tenantId` of the call next to the key. The key does not change: the tenant is still its first folder.
+
+**Why.** An adapter may keep each tenant in a bucket or under a prefix of its own. Reading the tenant out of the key
+would bind every adapter to the layout of the key, which belongs to the `FileStore`.
+
+**Consequence.** An adapter of the application that does not read `tenantId` keeps working: the key alone still keeps
+the tenants apart. Code that calls an adapter directly, as a test does, passes the tenant.
+
 ### D120: The real adapters are packages of their own
 
 **Decision.** The repository is a pnpm workspace. `dyna-ai-gateway` stays one package, with no database driver among its dependencies. Each real adapter is a sibling package: `dyna-ai-gateway-mongodb` (the MongoDB repositories and the Atlas Vector Search index), `dyna-ai-gateway-postgres`, `dyna-ai-gateway-s3`. They are placeholders until they are implemented and are not published before.

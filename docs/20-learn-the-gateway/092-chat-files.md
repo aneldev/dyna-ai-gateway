@@ -7,13 +7,13 @@ pointer.
 
 ## 1. About
 
-| Piece                                                                   | What it is                                                           | Who provides it                          |
-|-------------------------------------------------------------------------|----------------------------------------------------------------------|------------------------------------------|
-| [`IFileRef`](../30-api/index/interfaces/IFileRef.md)                    | the file pointer: `id`, `tenantId`, `userId`, `mime`, `size`, `name` | `uploadFile` returns it                  |
-| `FileStore`                                                             | stores, reads, signs and deletes the files of a tenant's users       | the gateway, from `fileStore`            |
-| [`IBlobAdapter`](../30-api/index/interfaces/IBlobAdapter.md)            | the blob storage behind the `FileStore`: five methods on keys        | the application (S3, Azure Blob, GCS, …) |
-| [`InMemoryBlobAdapter`](../30-api/index/classes/InMemoryBlobAdapter.md) | an `IBlobAdapter` in a `Map`, for tests and the first run            | the package                              |
-| [`IModelCaps`](../30-api/index/interfaces/IModelCaps.md)                | `images` and `pdf` say which files a model reads                     | the model registry                       |
+| Piece                                                                   | What it is                                                                                      | Who provides it                          |
+|-------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|------------------------------------------|
+| [`IFileRef`](../30-api/index/interfaces/IFileRef.md)                    | the file pointer: `id`, `tenantId`, `userId`, `mime`, `size`, `name`                            | `uploadFile` returns it                  |
+| `FileStore`                                                             | stores, reads, signs and deletes the files of a tenant's users                                  | the gateway, from `fileStore`            |
+| [`IBlobAdapter`](../30-api/index/interfaces/IBlobAdapter.md)            | the blob storage behind the `FileStore`: five methods on keys, each with the tenant of the call | the application (S3, Azure Blob, GCS, …) |
+| [`InMemoryBlobAdapter`](../30-api/index/classes/InMemoryBlobAdapter.md) | an `IBlobAdapter` in a `Map`, for tests and the first run                                       | the package                              |
+| [`IModelCaps`](../30-api/index/interfaces/IModelCaps.md)                | `images` and `pdf` say which files a model reads                                                | the model registry                       |
 
 The methods the application calls:
 
@@ -164,7 +164,11 @@ The `FileStore` reaches the storage through five methods of `IBlobAdapter`:
 
 A key, and a `removeByPrefix` prefix, may begin with `/` (the empty tenant,
 [D130](../60-architecture/90-decisions.md#d130-an-empty-tenant-id-is-a-tenant-like-any-other)): the adapter uses it
-unchanged, never trimmed or resolved as a file-system path. The 404 is part of the contract: a resume turns it into the "deleted" note, and any other error fails the call.
+unchanged, never trimmed or resolved as a file-system path.
+Every method also receives the `tenantId` of the call, next to the key
+([D132](../60-architecture/90-decisions.md#d132-the-blob-adapter-receives-the-tenant)): an adapter that keeps each tenant in
+a bucket or under a prefix of its own reads it there, and an adapter that keeps every tenant in one place ignores it, as the
+sketch in [3.7](#37-a-blob-adapter-of-your-own) does. The key is the same in both cases. The 404 is part of the contract: a resume turns it into the "deleted" note, and any other error fails the call.
 `InMemoryBlobAdapter` keeps everything in the process and returns `in-memory://` URLs that no browser opens. The real
 adapters are not shipped yet ([Known limits](../60-architecture/10-architecture-and-trade-offs.md#8-known-limits)).
 

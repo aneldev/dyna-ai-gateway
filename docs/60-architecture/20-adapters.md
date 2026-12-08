@@ -26,7 +26,8 @@ application. A developer who changes how a part of the gateway behaves, not wher
 - **One key per store, required.** The adapter is passed in the store's config: `config.threadStore.repository`,
   `config.fileStore.adapter`, … The key is required in every store's config; nothing is defaulted to memory.
 - **The tenant is on every call that touches a tenant's data.** Those methods receive the `tenantId` on their arguments
-  or on the record they save, and the adapter filters by it; `IBlobAdapter` gets it inside the key the `FileStore` builds.
+  or on the record they save, and the adapter filters by it; `IBlobAdapter` gets it on its arguments and as the first folder
+  of the key the `FileStore` builds ([D132](90-decisions.md#d132-the-blob-adapter-receives-the-tenant)).
   Tenant isolation rests on it. The empty tenant id `""` is a tenant too: a repository accepts it, and an `IBlobAdapter`
   keeps a leading `/` ([D130](90-decisions.md#d130-an-empty-tenant-id-is-a-tenant-like-any-other),
   [The blob adapter](../20-learn-the-gateway/092-chat-files.md#29-the-blob-adapter)). The model catalog and the prompt templates are global: their methods take no tenant.
